@@ -1,0 +1,18 @@
+# Put DOMAIN, DATA_KEY, MAIL_URL, MAIL_KEY, MAIL_FROM and CONTACT in a file called .env next to this one.
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes: [data:/data]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+  web:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: { DOMAIN: "${DOMAIN}" }
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, ../site/dist:/srv:ro, caddy:/data]
+volumes: { data: {}, caddy: {} }

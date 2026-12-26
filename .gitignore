@@ -39,3 +39,14 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# server
+server/.data/
+server/.env
+
+# website
+site/dist/
+site/.app/
+
+# secrets
+.env

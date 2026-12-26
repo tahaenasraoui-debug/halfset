@@ -1,0 +1,3 @@
+import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { extname, join } from 'node:path';
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.ico': 'image/x-icon' };
+export const serve = (dir, port) => new Promise(ok => { const s = createServer(async (q, r) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); try { const b = await readFile(join(dir, p)); r.writeHead(200, { 'content-type': T[extname(p)] ?? 'application/octet-stream' }); r.end(b); } catch { r.writeHead(200, { 'content-type': 'text/html' }); r.end(await readFile(join(dir, 'index.html'))); } }).listen(port, () => ok(s)); });

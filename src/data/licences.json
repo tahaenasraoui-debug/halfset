@@ -1,0 +1,172 @@
+[
+[
+"@expo-google-fonts/barlow",
+"MIT AND OFL-1.1",
+"Copyright (c) 2020 Expo"
+],
+[
+"@expo-google-fonts/barlow-condensed",
+"MIT AND OFL-1.1",
+"Copyright (c) 2020 Expo"
+],
+[
+"@expo/metro-runtime",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"@expo/vector-icons",
+"MIT",
+"Copyright (c) 2015 Joel Arvidsson"
+],
+[
+"@tesseract.js-data/eng",
+"MIT",
+""
+],
+[
+"expo",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-asset",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-constants",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-dev-client",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-document-picker",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-file-system",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-font",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-gl",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-haptics",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-image-picker",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-keep-awake",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-linking",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-router",
+"MIT",
+""
+],
+[
+"expo-secure-store",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-sharing",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-splash-screen",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-sqlite",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-status-bar",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"expo-system-ui",
+"MIT",
+"Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+],
+[
+"react",
+"MIT",
+""
+],
+[
+"react-dom",
+"MIT",
+""
+],
+[
+"react-native",
+"MIT",
+""
+],
+[
+"react-native-reanimated",
+"MIT",
+"Copyright (c) 2016 Software Mansion <swmansion.com>"
+],
+[
+"react-native-safe-area-context",
+"MIT",
+"Copyright (c) 2019 Th3rd Wave"
+],
+[
+"react-native-screens",
+"MIT",
+"Copyright (c) 2018 Software Mansion <swmansion.com>"
+],
+[
+"react-native-web",
+"MIT",
+""
+],
+[
+"react-native-worklets",
+"MIT",
+"Copyright (c) 2024 nobody"
+],
+[
+"tesseract.js",
+"Apache-2.0",
+""
+],
+[
+"three",
+"MIT",
+"Copyright © 2010-2026 three.js authors"
+]
+]
