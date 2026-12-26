@@ -12,6 +12,7 @@ import { Card, Icon, Line, Screen, T, Tabs } from '../../ui/kit';
 import { useTheme } from '../../ui/theme';
 import { useNow } from '../../ui/useNow';
 
+export { ErrorBoundary } from '../../ui/Crash';
 type View_ = 'plan' | 'week' | 'avg';
 export default function VolumeTab() {
   const { plan, sessions, lib } = useStore('plan', 'sessions', 'lib'); const t = useTheme(), focused = useIsFocused();

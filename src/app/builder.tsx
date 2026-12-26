@@ -11,6 +11,7 @@ import { fmt, getEx } from '../lib/volume';
 import { Btn, Card, Chip, Icon, IconBtn, Input, Line, Screen, T } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 
+export { ErrorBoundary } from '../ui/Crash';
 interface Day { k: string; type: string; name: string }
 const PRESETS = ['F', 'U', 'L', 'A', 'P', 'T', 'M', 'S', 'X', 'G', 'C', 'H', 'c', 'b', 's', 'r'];
 const muscles = (t: string) => (dayGroups(t) ?? []).map(g => GROUPS.find(x => x.id === g)?.name).filter(Boolean).join(', ');

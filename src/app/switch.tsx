@@ -11,6 +11,7 @@ import { BodyPair, heatOf } from '../ui/Muscles';
 import { useTheme } from '../ui/theme';
 import { often, perWeek, Week } from '../ui/Week';
 
+export { ErrorBoundary } from '../ui/Crash';
 const hasDay = (s: Split, x: string) => s.days.some(d => d === x);
 /** Every split is in the first group it fits. */
 const KINDS: [string, (s: Split) => boolean][] = [['Full body', s => s.days.every(d => 'Fr-'.includes(d))], ['Front and back', s => hasDay(s, 'A')], ['Push, pull, legs', s => hasDay(s, 'S')], ['Torso and limbs', s => hasDay(s, 'T')], ['Upper and lower', s => hasDay(s, 'U')], ['Body parts', () => true]];

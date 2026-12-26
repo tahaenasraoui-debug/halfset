@@ -7,7 +7,7 @@ export interface SetRow { w: number | null; r: number | null; done: boolean; war
 export interface LoggedEx { ex: string; lo: number; hi: number; sets: SetRow[]; note?: string; /** Done back to back with the next lift. */ link?: boolean; /** Sets done before the rest was swapped for this lift. */ part?: string }
 export interface Weigh { id: string; at: number; kg: number }
 export interface Session { id: string; name: string; start: number; end?: number; day?: number; /** The split that day belongs to. */ split?: string; items: LoggedEx[]; /** The planned day was edited while this workout was open. */ planEdited?: boolean; /** Done in a lighter week, with half the sets. */ light?: boolean }
-export interface Run { id: string; at: number; km: number; sec: number; type: string; note?: string }
+export interface Run { id: string; at: number; km: number; sec: number; type: string; note?: string; /** Recorded with GPS. The route is stored apart and stays on the phone that recorded it. */ gps?: true }
 
 export const DAY_MS = 86400000;
 export const BOUNDS = { w: 1000, r: 200, hold: 3600, note: 500, name: 60, km: 500, runSec: 86400 * 2 };

@@ -2,6 +2,7 @@ import { Linking, Platform } from 'react-native';
 import { SPLITS } from '../data/splits';
 import { Btn, Card, Screen, T } from '../ui/kit';
 
+export { ErrorBoundary } from '../ui/Crash';
 /** The app stores want tips to go through their own payments, so the link only shows in the browser. */
 const TIP = Platform.OS === 'web' ? process.env.EXPO_PUBLIC_TIP_URL ?? '' : '';
 export default function Support() {

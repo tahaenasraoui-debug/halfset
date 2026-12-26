@@ -5,6 +5,7 @@ import { get, useStore } from '../lib/store';
 import { useTheme } from '../ui/theme';
 import { Btn, Card, Icon, Input, Line, Row, Screen, T, Tabs } from '../ui/kit';
 
+export { ErrorBoundary } from '../ui/Crash';
 const when = (n: number) => new Date(n).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const Pass = ({ label, value, onChange, fresh }: { label: string; value: string; onChange: (s: string) => void; fresh?: boolean }) => <View style={{ gap: 4 }}><T k="med">{label}</T><Input label={label} secret={fresh ? 'new' : 'current'} max={256} value={value} onChange={onChange} />{fresh && <T k="mute">15 characters or more. A few words in a row work well.</T>}</View>;
 export default function AccountScreen() { const a = useAccount(); return !HAS_SERVER ? <Screen title="Account" back><T>This build has no server to sign in to.</T></Screen> : a ? <Mine email={a.email} at={a.at} /> : <Enter />; }

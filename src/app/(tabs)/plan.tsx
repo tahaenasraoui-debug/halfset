@@ -12,6 +12,7 @@ import { BodyPair, heatOf } from '../../ui/Muscles';
 import { useTheme } from '../../ui/theme';
 import { Week } from '../../ui/Week';
 
+export { ErrorBoundary } from '../../ui/Crash';
 const RANGES = [[4, 6], [5, 8], [6, 10], [8, 12], [10, 15]] as const;
 export default function PlanTab() {
   const { plan, undo, lib, light } = useStore('plan', 'undo', 'lib', 'light'), [msg, setMsg] = useState(''), [reps, setReps] = useState(false); const t = useTheme();

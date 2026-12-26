@@ -15,6 +15,7 @@ import { setText } from '../../ui/SetLine';
 import { ExRow } from '../../ui/Picker';
 import { useTheme } from '../../ui/theme';
 
+export { ErrorBoundary } from '../../ui/Crash';
 export default function ExerciseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(), { lib, sessions, unit } = useStore('lib', 'sessions', 'unit'), t = useTheme();
   const e = getEx(id, lib), credits = getCredits(id, lib);

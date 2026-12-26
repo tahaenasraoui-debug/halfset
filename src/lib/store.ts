@@ -69,7 +69,7 @@ export function safeSession(s: unknown): Session | null {
     })),
   };
 }
-const safeRun = (r: unknown): Run | null => (isObj(r) && nn(r.at, 1e14) && nn(r.sec, BOUNDS.runSec) ? { id: str(r.id, 40) || String(r.at), at: n(r.at, 0, MAX_AT, 0), km: nn(r.km, BOUNDS.km) ?? 0, sec: r.sec, type: str(r.type, 20, 'Easy'), note: str(r.note, BOUNDS.note) } : null);
+const safeRun = (r: unknown): Run | null => (isObj(r) && nn(r.at, 1e14) && nn(r.sec, BOUNDS.runSec) ? { id: str(r.id, 40) || String(r.at), at: n(r.at, 0, MAX_AT, 0), km: nn(r.km, BOUNDS.km) ?? 0, sec: r.sec, type: str(r.type, 20, 'Easy'), note: str(r.note, BOUNDS.note), ...(r.gps === true ? { gps: true as const } : {}) } : null);
 function safeLib(l: unknown): Lib {
   const out: Lib = { custom: {}, credits: {} };
   if (!isObj(l)) return out;
@@ -172,7 +172,12 @@ export function useStore<K extends keyof Data>(...keys: K[]): Pick<Data, K> {
 }
 export const useDamaged = () => useSyncExternalStore(sub, damaged, damaged);
 export const useTraining = () => useSyncExternalStore(sub, () => !!data.active, () => !!data.active);
-export const wipe = () => { try { [K.sessions, K.runs, K.state, ...[K.state, K.sessions, K.runs].map(k => `${K.bad}:${k}`)].forEach(k => localStorage.removeItem(k)); held.clear(); } catch {} put(fresh()); };
+/* Routes are large and private, so each has its own place, outside the log that is written after every workout and synced. */
+const ROUTE = 'halfset:route:';
+export const routeOf = (id: string): string => { try { return localStorage.getItem(ROUTE + id) ?? ''; } catch { return ''; } };
+export const keepRoute = (id: string, text: string): boolean => { try { localStorage.setItem(ROUTE + id, text); return true; } catch { return false; } };
+export const dropRoute = (id: string) => { try { localStorage.removeItem(ROUTE + id); } catch {} };
+export const wipe = () => { data.runs.forEach(r => r.gps && dropRoute(r.id)); try { ['halfset:backup', 'halfset:live', 'halfset:live:pts'].forEach(k => localStorage.removeItem(k)); } catch {} try { [K.sessions, K.runs, K.state, ...[K.state, K.sessions, K.runs].map(k => `${K.bad}:${k}`)].forEach(k => localStorage.removeItem(k)); held.clear(); } catch {} put(fresh()); };
 
 export const allExercises = (lib: Lib): Exercise[] => (Object.keys(lib.custom).length ? [...EXERCISES, ...Object.values(lib.custom)] : EXERCISES);
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

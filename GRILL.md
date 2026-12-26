@@ -52,3 +52,19 @@ What the guesses rest on: Mundy's own TikTok posts (few sets per lift, upper/low
 - [x] 19. Isometric curl, lateral raise, push-up and split squat, timed in seconds.
 - [x] 20. Holds in rep-based groups asked for "8 to 12 seconds". Now 10 to 30.
 - [ ] 21. Logging how close each set was to failure. Left out for now: it adds a tap to every set.
+
+## Round 6: the weakest points
+
+- [x] 22. (High) The rest timer only worked with the app open. It is now a phone notification, so it also buzzes with the screen off. The rest time can be changed from the workout.
+- [x] 23. (High) One broken screen closed the whole app. Each screen now fails alone, with a way back and a backup button.
+- [x] 24. (High) The log is on one phone and nothing said so after setup. After 10 workouts or runs without a copy, the Log offers a backup.
+- [x] 25. (High) Runs had to be typed in. They can be recorded with GPS, with a map, pace, splits, pause and a GPX file.
+- [x] 26. Five years of workouts (1,040 sessions, 1 MB): loading 31 ms, a typed key 0.3 ms, finishing 10 ms. Nothing to fix.
+
+Round 7, the run recorder itself:
+
+- [x] 27. A stale first reading at the start or after a pause blocked the readings after it.
+- [x] 28. A phone clock ahead of GPS time threw away the start of the run.
+- [x] 29. "Delete all data" left a run recording in the background.
+- [ ] 30. (Needs the phone) Some phones stop recording to save battery. The run then waits on pause and loses nothing before that.
+- [ ] 31. (Before a Play Store release) `USE_EXACT_ALARM` is meant for alarm and timer apps, and Google may ask why. Without it the rest buzz can come late.

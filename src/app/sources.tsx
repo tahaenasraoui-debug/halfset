@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { Linking } from 'react-native';
 import { Btn, Card, Screen, T } from '../ui/kit';
 
+export { ErrorBoundary } from '../ui/Crash';
 /** Read as abstracts through Europe PMC. Keep each claim no stronger than the paper. */
 const S: [string, string, string, string][] = [
   ['Half a set for indirect work', 'Across 67 studies, counting indirect sets as half fitted the results best. More weekly sets meant more growth, with less added by each one.', 'Pelland and others, 2026', '10.1007/s40279-025-02344-w'],

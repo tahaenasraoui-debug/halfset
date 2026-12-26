@@ -13,6 +13,7 @@ import { Btn, Card, Icon, IconBtn, Input, Line, Screen, Stepper, T } from '../ui
 import { Picker } from '../ui/Picker';
 import { useTheme } from '../ui/theme';
 
+export { ErrorBoundary } from '../ui/Crash';
 const TYPE: [RegExp, string][] = [[/full/i, 'F'], [/upper/i, 'U'], [/lower/i, 'L'], [/anterior/i, 'A'], [/posterior/i, 'P'], [/torso/i, 'T'], [/limb/i, 'M'], [/push/i, 'S'], [/pull/i, 'X'], [/leg/i, 'G']];
 /** Rest days are spread between sessions, not piled at the end. */
 export function withRest(days: PlanDay[], len: number): PlanDay[] {

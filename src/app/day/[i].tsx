@@ -11,6 +11,7 @@ import { Btn, Card, IconBtn, Input, Screen, Stepper, T } from '../../ui/kit';
 import { useTheme } from '../../ui/theme';
 import { Picker } from '../../ui/Picker';
 
+export { ErrorBoundary } from '../../ui/Crash';
 function Rep({ value, label, onSave }: { value: number; label: string; onSave: (n: number) => void }) {
   const [x, setX] = useState(String(value));
   return <Input numeric label={label} max={4} value={x} onChange={s => setX(s.replace(/\D/g, ''))} onBlur={() => { const n = cleanNum(x, 200); if (n && n > 0) onSave(n); else setX(String(value)); }} style={{ width: 54, textAlign: 'center', paddingHorizontal: 4 }} />;

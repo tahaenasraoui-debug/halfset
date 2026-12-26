@@ -10,6 +10,7 @@ import { Btn, Card, Icon, Line, Row, Screen, T, Tabs } from '../ui/kit';
 import { Picker } from '../ui/Picker';
 import { useTheme } from '../ui/theme';
 
+export { ErrorBoundary } from '../ui/Crash';
 const date = (n: number) => new Date(n).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 export default function HistoryImport() {
   const { lib, sessions, unit } = useStore('lib', 'sessions', 'unit'), t = useTheme();

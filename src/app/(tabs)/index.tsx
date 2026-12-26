@@ -9,7 +9,8 @@ import { isRest, nextTraining } from '../../lib/plan';
 import { adviceFor, build, dayChange, type DayChange, defaultItem, edit, editEx, finish, keepChange, shift, startSession, swapLift, without } from '../../lib/session';
 import { fromUnit, set, toUnit, useStore, type Data } from '../../lib/store';
 import { fmt, getCredits, getEx, volumeOf } from '../../lib/volume';
-import { Btn, Card, Chip, IconBtn, Input, Line, Screen, T } from '../../ui/kit';
+import { allowAlarm } from '../../lib/alarm';
+import { Btn, Card, Chip, Icon, IconBtn, Input, Line, Screen, T } from '../../ui/kit';
 import { HoldTimer } from '../../ui/HoldTimer';
 import { BodyPair, heatOf, MuscleThumb } from '../../ui/Muscles';
 import { Picker } from '../../ui/Picker';
@@ -18,6 +19,7 @@ import { Start } from '../../ui/Start';
 import { useTheme } from '../../ui/theme';
 import { useNow } from '../../ui/useNow';
 
+export { ErrorBoundary } from '../../ui/Crash';
 export default function Train() {
   const { plan, active, sessions } = useStore('plan', 'active', 'sessions'); const [sum, setSum] = useState<{ s: Session; change: DayChange | null } | null>(null);
   if (active) return <Active onDone={setSum} />;
@@ -52,17 +54,18 @@ function Next() {
   );
 }
 
-function Rest({ done, all }: { done: number; all: number }) {
+const RESTS = [0, 60, 90, 120, 180, 240, 300];
+function Rest({ done, all, onPick }: { done: number; all: number; onPick: () => void }) {
   const { lastSet, restSec } = useStore('lastSet', 'restSec'), t = useTheme(), now = useNow(1000), told = useRef<number | null>(null);
   const over = !!restSec && !!lastSet && now - lastSet >= restSec * 1000;
   useEffect(() => { if (!over || told.current === lastSet) return; told.current = lastSet; if (now - lastSet! < restSec * 1000 + 5000 && Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}); }, [over, lastSet]);
   if (!lastSet) return <T k="mute">{`${done} of ${all} sets`}</T>;
-  return <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><T k="num" c={over ? t.hot : undefined}>{fmtTime(Math.max(0, now - lastSet) / 1000)}</T><T k="mute">{over ? 'rested' : restSec ? `of ${fmtTime(restSec)} rest` : 'since last set'}</T></View>;
+  return <Pressable accessibilityRole="button" accessibilityHint="Changes the rest time" onPress={onPick} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}><T k="num" c={over ? t.hot : undefined}>{fmtTime(Math.max(0, now - lastSet) / 1000)}</T><T k="mute">{over ? 'rested' : restSec ? `of ${fmtTime(restSec)} rest` : 'since last set'}</T><Icon name="timer-outline" size={18} color={t.mute} /></Pressable>;
 }
 
 function Active({ onDone }: { onDone: (s: { s: Session; change: DayChange | null } | null) => void }) {
   useKeepAwake();
-  const { active, plan, lib, unit, sessions } = useStore('active', 'plan', 'lib', 'unit', 'sessions'); const a = active!;
+  const { active, plan, lib, unit, sessions, restSec } = useStore('active', 'plan', 'lib', 'unit', 'sessions', 'restSec'); const a = active!, [rests, setRests] = useState(false);
   const [sheet, setSheet] = useState<{ swap: number } | 'add' | null>(null), [ask, setAsk] = useState(false), [toss, setToss] = useState(false);
   const swap = useCallback((k: number) => setSheet({ swap: k }), []);
   const done = a.items.reduce((n, l) => n + l.sets.filter(s => s.done).length, 0), left = a.items.reduce((n, l) => n + l.sets.filter(s => !s.done).length, 0);
@@ -70,9 +73,9 @@ function Active({ onDone }: { onDone: (s: { s: Session; change: DayChange | null
   const end = () => { if (left && !ask) return setAsk(true); save(); };
   return (
     <>
-      <Screen title={a.name} footer={ask ? (
+      <Screen title={a.name} footer={<>{ask ? (
         <View style={{ gap: 8 }}><T k="med" live>{done ? `${left} ${left === 1 ? 'set is' : 'sets are'} not ticked and will not be saved.` : 'Nothing is ticked, so there is nothing to save. Tick the sets you did.'}</T><View style={{ flexDirection: 'row', gap: 8 }}><Btn kind={done ? 'line' : 'main'} label="Keep going" onPress={() => setAsk(false)} style={{ flex: 1 }} /><Btn kind={done ? 'main' : 'danger'} label={done ? 'Save workout' : 'Throw away'} onPress={save} style={{ flex: 1 }} /></View></View>
-      ) : <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><Rest done={done} all={done + left} /></View><Btn label="Finish" onPress={end} /></View>}>
+      ) : <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><Rest done={done} all={done + left} onPick={() => setRests(!rests)} /></View><Btn label="Finish" onPress={end} /></View>}{rests && !ask && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingTop: 8 }}>{RESTS.map(x => <Chip key={x} label={x ? fmtTime(x) : 'No buzz'} on={restSec === x} onPress={() => { set({ restSec: x }); setRests(false); if (x) allowAlarm(); }} />)}</ScrollView>}</>}>
         {a.items.map((l, k) => <Lift key={`${l.ex}-${a.items.slice(0, k).filter(x => x.ex === l.ex).length}`} l={l} k={k} n={a.items.length} pair={a.items[k + 1]} onSwap={swap} unit={unit} lib={lib} sessions={sessions} light={!!a.light} />)}
         {!a.items.length && <T k="mute">Add your first exercise.</T>}
         <Btn kind="line" icon="add" label="Add exercise" onPress={() => setSheet('add')} />

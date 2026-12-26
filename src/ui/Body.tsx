@@ -1,16 +1,15 @@
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Platform, View } from 'react-native';
+import { PanResponder, View } from 'react-native';
 import { MUSCLES, type Muscle } from '../data/muscles';
 import { parseGlb, BodyScene } from './bodyScene';
+import { guard } from '../lib/guard';
 import { Btn, Chip, T } from './kit';
 import { BodyPair } from './Muscles';
 import { Surface, loadModel } from './Surface';
 import { useTheme } from './theme';
 
 let model: Promise<ArrayBuffer> | null = null;
-/** Set while the 3D view starts and cleared once it has drawn. Still there at the next launch means it took the app down, so that phone gets flat pictures. */
-const TRY = 'halfset:3d', mark = (on: boolean) => { if (Platform.OS === 'web') return; try { if (on) localStorage.setItem(TRY, '1'); else localStorage.removeItem(TRY); } catch {} };
-let crashed = false; try { crashed = Platform.OS !== 'web' && localStorage.getItem(TRY) === '1'; } catch {}
+const safe = guard('halfset:3d'), mark = safe.mark;
 const BACK = new Set<Muscle>(['rdelt', 'lats', 'upback', 'lowtrap', 'uptrap', 'erectors', 'tri_long', 'tri_lat', 'hams', 'glute_max', 'glute_med', 'gastroc', 'soleus', 'cuff', 'fext']);
 const DEEP = new Set<Muscle>(['cuff', 'upback', 'erectors', 'hipflex', 'rot', 'adductors']);
 const KEY_TO: Record<string, Muscle> = Object.fromEntries(Object.entries(MUSCLES).flatMap(([m, v]) => v.keys.map(k => [k, m as Muscle])));
@@ -18,7 +17,7 @@ const NONE: Partial<Record<Muscle, number>> = {};
 
 /** The 3D man. heat is 0..1 per muscle. Drag to turn, tap a muscle to pick it. */
 export function Body({ heat = NONE, height = 380, onPick, xray }: { heat?: Partial<Record<Muscle, number>>; height?: number; onPick?: (m: Muscle) => void; xray?: boolean }) {
-  const t = useTheme(), scene = useRef<BodyScene | null>(null), [state, setState] = useState<'load' | 'ok' | 'fail'>(() => { if (crashed) return 'fail'; mark(true); return 'load'; });
+  const t = useTheme(), scene = useRef<BodyScene | null>(null), [state, setState] = useState<'load' | 'ok' | 'fail'>(() => { if (safe.crashed()) return 'fail'; mark(true); return 'load'; });
   const box = useRef({ w: 1, h: height }), start = useRef(0), pickRef = useRef(onPick);
   const top = Object.entries(heat) as [Muscle, number][];
   const back = top.reduce((s, [m, v]) => s + (BACK.has(m) ? v : -v), 0) > 0;
@@ -50,7 +49,7 @@ export function Body({ heat = NONE, height = 380, onPick, xray }: { heat?: Parti
         }} /></View>}
         {state !== 'ok' && <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}><BodyPair heat={heat} height={height - 20} /></View>}
       </View>
-      {state === 'fail' ? <Btn kind="text" label="Try the 3D body again" onPress={() => { crashed = false; setState('load'); }} /> : <View style={{ position: 'absolute', right: 0, bottom: 0, gap: 6 }}><Chip label={facing === 'front' ? 'Show back' : 'Show front'} icon="sync" onPress={() => { const n = facing === 'front' ? 'back' : 'front'; setSide(n); scene.current?.turn(n === 'back' ? Math.PI : 0); }} /></View>}
+      {state === 'fail' ? <Btn kind="text" label="Try the 3D body again" onPress={() => { safe.forgive(); setState('load'); }} /> : <View style={{ position: 'absolute', right: 0, bottom: 0, gap: 6 }}><Chip label={facing === 'front' ? 'Show back' : 'Show front'} icon="sync" onPress={() => { const n = facing === 'front' ? 'back' : 'front'; setSide(n); scene.current?.turn(n === 'back' ? Math.PI : 0); }} /></View>}
     </View>
   );
 }

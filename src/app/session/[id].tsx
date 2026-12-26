@@ -9,6 +9,7 @@ import { Picker } from '../../ui/Picker';
 import { defaultItem } from '../../lib/session';
 import { SetLine } from '../../ui/SetLine';
 
+export { ErrorBoundary } from '../../ui/Crash';
 export default function SessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>(), { sessions, lib, unit } = useStore('sessions', 'lib', 'unit'), [sure, setSure] = useState(false), [edit, setEdit] = useState(false), [add, setAdd] = useState(false);
   // Edits are held here and stored after a short pause, because storing rewrites the whole log.

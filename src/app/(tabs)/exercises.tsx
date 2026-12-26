@@ -11,6 +11,7 @@ import { Btn, Card, Chip, Icon, IconBtn, Input, Line, NotSaved, Sheet, T, Tabs }
 import { ExRow, GroupChips, useSearch } from '../../ui/Picker';
 import { useTheme } from '../../ui/theme';
 
+export { ErrorBoundary } from '../../ui/Crash';
 export default function Exercises() {
   const t = useTheme(), i = useSafeAreaInsets(); const [tab, setTab] = useState<'all' | 'skills'>('all'), [q, setQ] = useState(''), [g, setG] = useState<GroupId | null>(null), [make, setMake] = useState(false);
   const list = useSearch(q, g);
