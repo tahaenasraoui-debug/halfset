@@ -64,7 +64,7 @@ export function lastTime(sessions: Session[], ex: string): Last | null {
   if (!m) { m = new Map(); for (const s of sessions) for (const i of s.items) { const was = m.get(i.ex); if (was && was.at >= s.start) continue; const w = working(i); if (w.length) m.set(i.ex, { at: s.start, sets: w }); } seen.set(sessions, m); }
   return m.get(ex) ?? null;
 }
-export interface Advice { w: number | null; r: number; why: string; up: boolean }
+export interface Advice { w: number | null; r: number; why: string; up: boolean; /** With lighter back-off sets: which of last time's sets go up. The others stay. */ only?: boolean[] }
 /** Double progression: fill the rep range, then add the smallest useful load. */
 export function advise(last: SetRow[] | undefined, lo: number, hi: number, kind: Kind, step: number, hold = ''): Advice | null {
   if (!last?.length) return null;
@@ -82,6 +82,7 @@ export function advise(last: SetRow[] | undefined, lo: number, hi: number, kind:
     if (kind === 'assist') return { w: Math.max(0, go(top - step)), r: lo, why: `Every set hit ${hi}. Take off ${step}.`, up: true };
     return { w: go(top + step), r: lo, why: `Every set hit ${hi}. Add ${step}.`, up: true };
   }
+  if (kind === 'load' && top && at.length < last.length && worst >= hi && last.every(s => (s.r ?? 0) >= lo)) return { w: Math.abs(top * 4 - Math.round(top * 4)) > 0.01 ? Math.round((top + step) / step) * step : Math.round((top + step) * 100) / 100, r: lo, why: `Your heaviest ${at.length === 1 ? 'set' : 'sets'} hit ${worst}. Add ${step}.`, up: true, only: last.map(s => (s.w ?? 0) === top) };
   if (worst < lo) return { w: top || null, r: lo, why: `A set fell under ${lo}${unit}. Keep the load.`, up: false };
   return { w: top || null, r: Math.min(hi, worst + 1), why: `Same load. Beat ${worst}${unit}.`, up: false };
 }
@@ -89,7 +90,7 @@ export function advise(last: SetRow[] | undefined, lo: number, hi: number, kind:
 export function makeRows(item: PlanItem, last: SetRow[] | undefined, a: Advice | null): SetRow[] {
   return Array.from({ length: Math.max(1, item.sets) }, (_, i) => {
     const prev = last?.[Math.min(i, (last?.length ?? 1) - 1)];
-    if (a?.up) return { w: a.w, r: a.r, done: false };
+    if (a?.up && (!a.only || a.only[Math.min(i, a.only.length - 1)])) return { w: a.w, r: a.r, done: false };
     return { w: prev?.w ?? null, r: prev?.r ?? item.lo, done: false };
   });
 }

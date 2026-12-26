@@ -6,6 +6,7 @@ import { matchExercise, tokens } from '../lib/importer';
 import { allExercises, useStore } from '../lib/store';
 import { getCredits, groupCredit, swapsFor, type Lib } from '../lib/volume';
 import { Chip, Icon, Input, Line, Sheet, T } from './kit';
+import { MuscleThumb } from './Muscles';
 import { useTheme } from './theme';
 
 /** "Cable. Lats and teres major": the tool and what it trains directly. */
@@ -33,7 +34,7 @@ export function GroupChips({ value, onChange }: { value: GroupId | null; onChang
 }
 export function ExRow({ e, onPress, icon }: { e: Exercise; onPress: () => void; icon?: 'add' | 'chevron-forward' }) {
   const t = useTheme(), { lib } = useStore('lib');
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${e.name}. ${creditLine(e, lib)}`} onPress={onPress} style={({ pressed }) => ({ minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}><View style={{ flex: 1 }}><T k="med" lines={1}>{e.name}</T><T k="mute" lines={1}>{creditLine(e, lib)}</T></View><Icon name={icon ?? 'chevron-forward'} size={18} color={t.mute} /></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${e.name}. ${creditLine(e, lib)}`} onPress={onPress} style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}><MuscleThumb credits={getCredits(e.id, lib)} size={48} /><View style={{ flex: 1 }}><T k="med" lines={1}>{e.name}</T><T k="mute" lines={1}>{creditLine(e, lib)}</T></View><Icon name={icon ?? 'chevron-forward'} size={18} color={t.mute} /></Pressable>;
 }
 /** One sheet for adding a lift and for swapping one. */
 export function Picker({ open, onClose, onPick, swap, suggest, title }: { open: boolean; onClose: () => void; onPick: (id: string) => void; swap?: string | null; suggest?: string[]; title?: string }) {

@@ -1,7 +1,7 @@
 import { dayGroups, DAY_NAME, SPLIT_BY_ID, STARTERS, type Split } from '../data/splits';
 import { GROUPS, type GroupId } from '../data/muscles';
 import { DAY_MS, doneSets, type Session } from './log';
-import { EMPTY_LIB, getCredits, getEx, groupCredit, patternOf, volumeOf, type Lib, type SetsByEx } from './volume';
+import { EMPTY_LIB, getCredits, getEx, groupCredit, patternOf, repsFor, volumeOf, type Lib, type SetsByEx } from './volume';
 
 export interface PlanItem { ex: string; sets: number; lo: number; hi: number; /** Done back to back with the next lift. */ link?: boolean }
 export interface PlanDay { type: string; name: string; items: PlanItem[] }
@@ -135,16 +135,22 @@ function build(targets: SetsByEx, split: Pick<Split, 'id' | 'name' | 'days' | 'n
   }
   for (const p of placed.sort((a, b) => a.ex - b.ex)) {
     const e = getEx(exs[p.ex], lib)!;
-    const [lo, hi] = reps[e.id] ?? patternOf(e).reps;
+    const [lo, hi] = reps[e.id] ?? repsFor(e);
     days[p.day].items.push({ ex: e.id, sets: p.sets, lo, hi });
   }
   return { name: split.name, splitId: split.id, days, next: nextTraining({ days }, 0), targets: { ...targets }, reps };
 }
 
-export function starterPlan(starterId: string, splitId: string): Plan {
-  const s = STARTERS.find(x => x.id === starterId) ?? STARTERS[0];
-  return buildPlan(Object.fromEntries(s.lifts), SPLIT_BY_ID[splitId] ?? SPLIT_BY_ID.fb3);
+export type Dose = 'low' | 'mid' | 'high';
+const DOSE: Record<Dose, number> = { low: 0.6, mid: 1, high: 1.35 };
+/** A starter's weekly sets for someone who wants fewer hard sets, or more. No lift drops under 2 a week. */
+export const starterSets = (starterId: string, dose: Dose = 'mid'): SetsByEx => Object.fromEntries((STARTERS.find(x => x.id === starterId) ?? STARTERS[0]).lifts.map(([ex, n]) => [ex, dose === 'mid' ? n : Math.max(2, Math.round(n * DOSE[dose]))]));
+export function starterPlan(starterId: string, splitId: string, dose: Dose = 'mid'): Plan {
+  return buildPlan(starterSets(starterId, dose), SPLIT_BY_ID[splitId] ?? SPLIT_BY_ID.fb3);
 }
+
+/** One rep range for every weighted lift. Bodyweight lifts and holds keep theirs, since their load cannot be chosen as freely. */
+export const withReps = (days: PlanDay[], lo: number, hi: number, lib: Lib = EMPTY_LIB): PlanDay[] => days.map(d => ({ ...d, items: d.items.map(x => (getEx(x.ex, lib)?.kind === 'load' ? { ...x, lo, hi } : x)) }));
 
 export interface SwitchRow { group: GroupId; name: string; before: number; after: number; diff: number }
 export function compare(before: SetsByEx, after: SetsByEx, lib: Lib = EMPTY_LIB): SwitchRow[] {
@@ -195,7 +201,9 @@ export function advance(p: Plan, day: number, lately = true): Plan {
 }
 /** Weekly sets per lift from what was really done in the last eight weeks of training, for people who bring their history. */
 export function fromLog(sessions: Session[]): SetsByEx {
-  const end = sessions.reduce((m, s) => Math.max(m, s.start), 0), from = end - 56 * DAY_MS, use = sessions.filter(s => s.start > from), weeks = Math.max(1, (end - use.reduce((m, s) => Math.min(m, s.start), end)) / (7 * DAY_MS));
+  const end = sessions.reduce((m, s) => Math.max(m, s.start), 0), from = end - 56 * DAY_MS, use = sessions.filter(s => s.start > from), span = end - use.reduce((m, s) => Math.min(m, s.start), end),
+    // From the first to the last workout is one gap short: three weekly workouts are three weeks, not two.
+    weeks = Math.min(8, Math.max(1, (span * use.length) / Math.max(1, use.length - 1) / (7 * DAY_MS)));
   return use.length < 3 ? {} : Object.fromEntries(Object.entries(doneSets(use, 0)).map(([ex, n]) => [ex, Math.round((n / weeks) * 2) / 2] as const).filter(([, n]) => n >= 1).sort((a, b) => b[1] - a[1]).slice(0, 40));
 }
 /** What a new split starts from: the current plan, then the log, then a balanced starter. */

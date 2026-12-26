@@ -1,4 +1,4 @@
-import { patternOf, getEx, volumeOf, type SetsByEx } from './volume';
+import { repsFor, getEx, volumeOf, type SetsByEx } from './volume';
 import { advise, lastTime, makeRows, type LoggedEx, type Session } from './log';
 import { advance, buildPlan, edited, isRest, LIMITS, MARGIN, nextTraining, weeklySets, worst, type Plan, type PlanDay, type PlanItem } from './plan';
 import type { Split } from '../data/splits';
@@ -85,7 +85,7 @@ export const swapLift = (k: number, id: string) => edit(s => {
   if (kept.length) { const { link: _, ...was } = old; let at = k; if (items[k - 1]?.link) { at = k + 1; while (items[at - 1]?.link && at < items.length) at++; } items.splice(at, 0, { ...was, sets: kept, part: id }); }
   return { ...s, items: items.slice(0, 60) };
 });
-export const defaultItem = (ex: string): PlanItem => { const e = getEx(ex, get().lib), [lo, hi] = e ? patternOf(e).reps : [6, 10]; return { ex, sets: 2, lo, hi }; };
+export const defaultItem = (ex: string): PlanItem => { const e = getEx(ex, get().lib), [lo, hi] = e ? repsFor(e) : [6, 10]; return { ex, sets: 2, lo, hi }; };
 /** The workout as planned: a lift swapped halfway counts as one, with all its sets. */
 const whole = (xs: LoggedEx[]): LoggedEx[] => {
   const to = new Map<LoggedEx, LoggedEx>(); for (const x of xs) { const y = x.part ? xs.find(o => !o.part && o.ex === x.part) : undefined; if (y) to.set(x, y); }

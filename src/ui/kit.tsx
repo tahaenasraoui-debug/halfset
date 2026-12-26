@@ -5,6 +5,7 @@ import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSaveFailed } from '../lib/store';
 import { F, useTheme } from './theme';
+import { useNow } from './useNow';
 
 type Kind = 'h1' | 'h2' | 'body' | 'med' | 'mute' | 'num' | 'big';
 const SIZE: Record<Kind, TextStyle> = {
@@ -65,7 +66,7 @@ export function Tabs<V extends string>({ value, options, onChange }: { value: V;
 export function Screen({ title, back, right, children, footer, gap = 16 }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; gap?: number }) {
   const t = useTheme(), i = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} contentContainerStyle={{ paddingTop: i.top + 10, paddingHorizontal: 16, paddingBottom: 32 + (back && !footer ? i.bottom : 0), gap, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
           {back && <View style={{ marginLeft: -12 }}><IconBtn name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>}
@@ -99,6 +100,11 @@ export function Stepper({ value, onChange, min = 1, max = 20, label }: { value: 
     <View style={{ minWidth: 28, alignItems: 'center' }}><T k="num">{value}</T></View>
     <IconBtn name="add" label={`More ${label}`} disabled={value >= max} onPress={() => onChange(Math.min(max, value + 1))} />
   </View>;
+}
+/** Moves a date a day at a time, never into the future. */
+export function DayPick({ at, onChange }: { at: number; onChange: (at: number) => void }) {
+  const to = (by: number) => { const d = new Date(at); d.setDate(d.getDate() + by); return d.getTime(); }, now = useNow(60000), d = new Date(at), same = d.toDateString() === new Date(now).toDateString();
+  return <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 }}><IconBtn name="chevron-back" label="A day earlier" onPress={() => onChange(to(-1))} /><View style={{ flex: 1, alignItems: 'center' }}><T k="med" live>{same ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</T></View><IconBtn name="chevron-forward" label="A day later" disabled={same || to(1) > now} onPress={() => onChange(to(1))} /></View>;
 }
 export function NotSaved() { const t = useTheme(); return useSaveFailed() ? <View style={{ borderTopWidth: 2, borderColor: t.hot, backgroundColor: t.card, paddingHorizontal: 16, paddingVertical: 10 }}><T k="med" live>{'Not saved. The phone\'s storage is full. Free some space, then try again.'}</T></View> : null; }
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {

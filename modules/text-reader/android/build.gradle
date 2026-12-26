@@ -6,7 +6,7 @@ group = 'app.halfset.textreader'
 version = '1.0.0'
 android {
   namespace 'app.halfset.textreader'
-  defaultConfig { versionCode 1; versionName '1.0.0' }
+  defaultConfig { versionCode 1; versionName '1.0.0'; consumerProguardFiles 'consumer-rules.pro' }
 }
 dependencies {
   // The bundled model, so it works offline from the first launch.

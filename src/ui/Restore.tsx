@@ -10,7 +10,8 @@ export function Restore({ onMsg }: { onMsg: (s: string) => void }) {
   const pick = async () => {
     onMsg('');
     try {
-      const r = await DocumentPicker.getDocumentAsync({ type: 'application/json', copyToCacheDirectory: true });
+      // Many Android apps label a backup as some other kind of file, which would grey it out. The content is checked below.
+      const r = await DocumentPicker.getDocumentAsync({ type: Platform.OS === 'android' ? '*/*' : 'application/json', copyToCacheDirectory: true });
       if (r.canceled) return;
       const a = r.assets[0]; if ((a.size ?? 0) > 50e6) throw 0;
       const txt = Platform.OS === 'web' ? await a.file!.text() : await new File(a.uri).text();

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { BOUNDS, cleanNum, DAY_MS, fmtTime, isWork, parseTime, tidyNum, type Run } from '../../lib/log';
 import { fromUnit, set, toUnit, uid, useStore } from '../../lib/store';
 import { fmt, getEx } from '../../lib/volume';
-import { Btn, Card, Chip, IconBtn, Input, Line, Row, Screen, T, Tabs } from '../../ui/kit';
+import { Btn, Card, Chip, DayPick, IconBtn, Input, Line, Row, Screen, T, Tabs } from '../../ui/kit';
 import { Damaged } from '../../ui/Damaged';
 import { Trend } from '../../ui/Trend';
 import { useNow } from '../../ui/useNow';
@@ -28,16 +28,17 @@ const TYPES = ['Easy', 'Long', 'Tempo', 'Intervals', 'Race'];
 const MI = 1.609344;
 function Runs() {
   const { runs, unit, runTimer, runStop, distUnit } = useStore('runs', 'unit', 'runTimer', 'runStop', 'distUnit'); const mi = (distUnit ?? (unit === 'lb' ? 'mi' : 'km')) === 'mi', u = mi ? 'mi' : 'km', out = (km: number) => (mi ? km / MI : km);
-  const [dist, setDist] = useState(draft.dist), [time, setTime] = useState(runStop ? fmtTime(runStop) : ''), [type, setType] = useState(draft.type), [del, setDel] = useState<string | null>(null), now = useNow(runTimer ? 1000 : 60000);
+  const [dist, setDist] = useState(draft.dist), [time, setTime] = useState(runStop ? fmtTime(runStop) : ''), [type, setType] = useState(draft.type), [del, setDel] = useState<string | null>(null), [when, setWhen] = useState<number | null>(null), now = useNow(runTimer ? 1000 : 60000);
   useEffect(() => { draft = { dist, type }; }, [dist, type]);
   const d = cleanNum(dist, BOUNDS.km, 2), sec = parseTime(time), pace = d && sec ? sec / d : null;
   const week = runs.filter(r => r.at > now - 7 * DAY_MS);
-  const save = () => { if (!sec) return; const r: Run = { id: uid(), at: Date.now(), km: Math.min(BOUNDS.km, mi ? (d ?? 0) * MI : d ?? 0), sec, type }; if (!set(s => ({ runs: [...s.runs, r], runStop: null }))) return; setDist(''); setTime(''); };
+  const save = () => { if (!sec) return; const r: Run = { id: uid(), at: when ?? Date.now(), km: Math.min(BOUNDS.km, mi ? (d ?? 0) * MI : d ?? 0), sec, type }; if (!set(s => ({ runs: [...s.runs, r], runStop: null }))) return; setDist(''); setTime(''); setWhen(null); };
   return <>
     <Card style={{ gap: 12 }}>
       <T k="h2">Add a run</T>
       {runTimer ? <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T k="big">{fmtTime(Math.max(0, now - runTimer) / 1000)}</T></View><Btn label="Stop" onPress={() => { const x = Math.round(Math.min(BOUNDS.runSec, Math.max(1, (Date.now() - runTimer) / 1000))); setTime(fmtTime(x)); set({ runTimer: null, runStop: x }); }} /></View> : <Btn kind="line" icon="timer-outline" label="Start run timer" onPress={() => set({ runTimer: Date.now() })} />}
       <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1, gap: 4 }}><T k="mute">Distance</T><Input numeric label={`Distance in ${u}`} max={6} value={dist} onChange={s => setDist(tidyNum(s, mi ? Math.floor(BOUNDS.km / MI) : BOUNDS.km, 2))} placeholder="e.g. 5" /></View><View style={{ flex: 1, gap: 4 }}><T k="mute">Time, min:sec</T><Input label="Time" max={8} value={time} onChange={s => { const x = s.replace(/[^\d:]/g, ''); setTime(x); if (runStop) set({ runStop: parseTime(x) }); }} placeholder="e.g. 25:00" style={{ fontSize: 20 }} /></View></View>
+      <DayPick at={when ?? now} onChange={setWhen} />
       <Tabs value={u} options={[['km', 'Kilometres'], ['mi', 'Miles']]} onChange={x => set({ distUnit: x as 'km' })} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{TYPES.map(x => <Chip key={x} label={x} on={x === type} onPress={() => setType(x)} />)}</View>
       <T k="mute">{time && !sec ? 'Write the time like 25:00 or 1:02:30.' : pace ? `Pace ${fmtTime(pace)} per ${u}` : 'Runs are kept apart from leg sets.'}</T>

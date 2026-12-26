@@ -55,6 +55,7 @@
     "web": "expo start --web",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "check:apk": "node test/apk.mjs",
     "lint": "expo lint"
   },
   "private": true

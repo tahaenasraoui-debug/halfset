@@ -32,7 +32,7 @@ export default function Import() {
       const pages: string[][] = []; setTitle('');
       for (const [i, a] of r.assets.entries()) { setBusy(`Reading ${i + 1} of ${r.assets.length}`); pages.push(toRows(await readImage(a.uri))); }
       show(parseProgram(pages, all));
-    } catch { setErr('That picture could not be read. Try another screenshot, or type the program in.'); } finally { setBusy(''); }
+    } catch (e) { const code = (e as { code?: string })?.code; setErr(code === 'ERR_IMAGE' ? 'That picture could not be opened. Try another screenshot, or type the program in.' : `The text reader did not work, so this is not about your picture. Type the program in for now, and report this: ${code ?? String((e as Error)?.message ?? e).slice(0, 120)}`); } finally { setBusy(''); }
   };
   const item = (d: number, k: number, p: Partial<Found> | null) => setDays(x => x!.map((y, i) => (i !== d ? y : { ...y, items: p ? y.items.map((z, j) => (j === k ? { ...z, ...p } : z)) : y.items.filter((_, j) => j !== k) })).filter(y => y.items.length));
   if (!days || !days.length) return (

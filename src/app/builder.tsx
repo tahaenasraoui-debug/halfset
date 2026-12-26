@@ -67,7 +67,7 @@ export default function Builder() {
         {full && <T k="mute">{`A rotation can be ${LIMITS.days} days long.`}</T>}
       </View>
       {!!bare.length && <T k="med">{`None of your lifts train ${bare.join(' or ')} yet, so ${bare.length === 1 ? 'that day starts' : 'those days start'} empty and ${bare.length === 1 ? 'is' : 'are'} skipped until you add some in the Split tab.`}</T>}
-      {!!lost.length && <T k="med">{`No day here fits ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}. ${lost.length === 1 ? 'It goes' : 'They go'} where there is room, so your volume stays the same.`}</T>}
+      {!!lost.length && <T k="med">{`No day here fits ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}. ${lost.length === 1 ? 'It goes' : 'They go'} where there is room.`}</T>}
       {next && next.days.length > days.length && <T k="mute">{`Your sets do not divide evenly over ${days.length} ${days.length === 1 ? 'day' : 'days'}, so the plan writes the rotation out ${Math.round(next.days.length / days.length)} times and alternates them.`}</T>}
       {old && (sure ? <View style={{ gap: 8 }}><T k="med">{`Delete ${old.name}? A plan already using it stays as it is.`}</T><View style={{ flexDirection: 'row', gap: 8 }}><Btn kind="line" label="Keep it" onPress={() => setSure(false)} style={{ flex: 1 }} /><Btn kind="danger" label="Delete" onPress={() => { set(x => ({ mine: x.mine.filter(m => m.id !== old.id) })); router.back(); }} style={{ flex: 1 }} /></View></View> : <Btn kind="text" label="Delete this split" onPress={() => setSure(true)} />)}
     </Screen>

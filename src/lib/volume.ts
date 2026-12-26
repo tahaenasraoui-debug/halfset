@@ -8,6 +8,8 @@ const has = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 export const getEx = (id: string, lib: Lib = EMPTY_LIB): Exercise | undefined => EX_BY_ID[id] ?? (has(lib.custom, id) ? lib.custom[id] : undefined);
 export const getCredits = (id: string, lib: Lib = EMPTY_LIB): Credits => (has(lib.credits, id) ? lib.credits[id] : undefined) ?? getEx(id, lib)?.credits ?? {};
 export const patternOf = (e: Exercise): Pattern => PATTERNS[e.pattern];
+/** Usual reps, or seconds for a hold. A pattern written for reps says nothing about how long to push against something that does not move. */
+export const repsFor = (e: Exercise): [number, number] => { const r = PATTERNS[e.pattern].reps; return e.kind === 'hold' && r[1] < 20 ? [10, 30] : r; };
 
 /** One set never adds more than its highest credit to a group, so flat bench is 1 chest set and not 1.5. */
 export function groupCredit(c: Credits, g: GroupId): number {

@@ -33,7 +33,7 @@ export const SetLine = memo(function SetLine({ row, n, kind, unit, name, onChang
   return (
     <View style={{ gap: 8 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: col.gap }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${id}, set type`} aria-expanded={open} onPress={() => setOpen(!open)} style={{ width: col.n, height: 48, alignItems: 'center', justifyContent: 'center' }}><T k="num" c={markOf(row) ? t.hot : t.mute}>{markOf(row) || n}</T></Pressable>
-      <Num label={`${id} weight`} placeholder={kind === 'load' ? unit : 'BW'} value={toUnit(row.w, unit)} max={unit === 'lb' ? 2204 : BOUNDS.w} dec={2} onSave={x => save({ w: fromUnit(x, unit) })} onEmpty={() => { if (kind === 'load') empty(); }} />
+      <Num label={`${id} weight`} placeholder={kind === 'load' ? '–' : 'BW'} value={toUnit(row.w, unit)} max={unit === 'lb' ? 2204 : BOUNDS.w} dec={2} onSave={x => save({ w: fromUnit(x, unit) })} onEmpty={() => { if (kind === 'load') empty(); }} />
       <Num label={`${id} ${kind === 'hold' ? 'seconds' : 'reps'}`} placeholder="0" value={row.r} max={kind === 'hold' ? BOUNDS.hold : BOUNDS.r} dec={0} onSave={r => save({ r })} onEmpty={empty} />
       <Pressable accessibilityRole="checkbox" accessibilityLabel={`${id} done`} aria-checked={row.done} aria-disabled={!can} disabled={!can} onPress={tick} style={({ pressed }) => ({ width: col.tick, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: row.done ? t.hot : t.ink, backgroundColor: row.done ? t.hot : 'transparent', opacity: can ? (pressed ? 0.6 : 1) : 0.3 })}><Icon name="checkmark" size={26} color={row.done ? (t.dark ? '#1A0A08' : '#FFFFFF') : t.ink} /></Pressable>
     </View>

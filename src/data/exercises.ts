@@ -22,6 +22,7 @@ Paused bench press|bb|Hold the bar still on the chest for a full second.|pause b
 Floor press|bb|Triceps touch the floor softly before each press.||tri_lat=1
 Neutral-grip dumbbell press|db|Palms face each other and elbows stay closer in.|neutral grip press
 Push-up|bw|Body in one line, chest to the floor.|pushup, push up, press up|b
+Isometric push-up|bw|Stop near the floor and push hard without rising.|iso push up, push up hold|h
 Deficit push-up|bw|Hands on blocks so the chest drops below them.|deep push up|b
 Ring push-up|bw|Turn the rings out at the top.|rings pushup|b
 Archer push-up|bw|Shift over one arm while the other stays straight.||b
@@ -78,6 +79,7 @@ Viking press|mc|Neutral handles, press up and forward.|
 @lateral
 Dumbbell lateral raise|db|Raise to shoulder height, lower for two seconds.|lateral raise, side raise, db lateral, lat raise, side lateral raise
 Cable lateral raise|cb|Cable at hand height for load in the stretch.|single arm cable lateral raise, cable side raise
+Isometric lateral raise|ot|Push the back of the hand into a wall or strap, elbow nearly straight.|iso lateral raise, wall lateral raise|h
 Cuffed cable lateral raise|cb|Cuff on the wrist so grip never limits you.|cuff lateral raise, cable cuff lateral
 Machine lateral raise|mc|Push through the elbows, not the hands.|lateral raise machine
 Lean-away lateral raise|db|Hold a post and lean so the start is loaded.|leaning lateral raise
@@ -185,6 +187,7 @@ High cable curl|cb|Arms out to the sides, curl toward the ears.|overhead cable c
 Pelican curl|bw|On rings, lean away with the arms behind you.|ring pelican curl|b fdelt=.5
 Ring curl|bw|Lean back, elbows high and fixed.|bodyweight curl, suspension curl|b
 Band curl|bd|Stand on the band, keep the elbows still.|banded curl
+Towel isometric curl|ot|Stand on a towel and curl it as hard as you can. Nothing moves.|isometric curl, iso curl, towel curl|h
 Waiter curl|db|Hold one dumbbell by its top plate with flat palms.|
 @hammer
 Hammer curl|db|Thumbs up, across the body or straight.|dumbbell hammer curl, db hammer curl, cross body hammer curl
@@ -271,6 +274,7 @@ Pin squat|bb|Start each rep from pins.||erectors=.5
 Sled push|ot|Low handles, long hard steps.|prowler push
 @lunge
 Bulgarian split squat|db|Front foot far enough that the heel stays down.|bss, rear foot elevated split squat, split squat bulgarian
+Isometric split squat|bw|Hold the bottom, front thigh level.|iso split squat, split squat hold, iso lunge|h
 Smith split squat|sm|Balance is handled, so load the front leg hard.|smith bulgarian split squat, smith machine split squat, smith lunge
 Walking lunge|db|Long steps, back knee just off the floor.|lunge, lunges, dumbbell lunge
 Reverse lunge|db|Step back softly and drive through the front heel.|deficit reverse lunge

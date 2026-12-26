@@ -1,5 +1,5 @@
+import { repsFor } from './volume';
 import type { Exercise } from '../data/exercises';
-import { PATTERNS } from '../data/patterns';
 import { isRest, LIMITS, type Plan } from './plan';
 
 /** A line of text with where it sat on the screenshot. */
@@ -87,7 +87,8 @@ export function toRows(lines: TextLine[]): string[] {
 
 const DAY = /^(?:(?:day|workout|session|week)\s*[a-d\d]{1,2}\b.*|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b.{0,24}|(?:full\s*body|upper(?:\s*body)?|lower(?:\s*body)?|push|pull|legs?(?:\s*day)?|torso|limbs|anterior|posterior|arms|back|chest|shoulders?)(?:\s*(?:day|workout))?(?:\s*[-–#(]?\s*[a-d\d]\)?)?|(?:push|pull|legs|upper|lower|chest|back|arms|shoulders)(?:\s*(?:[&+/,]|and)\s*\w+)+)$/i;
 const NOISE = /^(?:start|add|save|edit|cancel|done|finish|share|copy|routine|exercises?|sets?|reps?|kg|lbs?|previous|prev|rest(?:\s*timer)?|notes?|home|profile|workout|history|timer|total|volume|duration|menu|back|next|explore|library|progress|settings|superset|replace|warm ?up|update|create|view|see|log|search|today|delete|new)\b[\s\w:.%+-]*$/i;
-const N = '[\\dOolI]';
+/** A digit, or a letter that is often a misread digit. Letters alone only count when no word follows, so "3 x Lateral raise" is not 3 x 1. */
+const N = '[\\dOolI]', REPS = '(?:\\d[\\dOolI]{0,2}|[OolI]\\d{1,2}|[OolI]{1,3}(?!-?[A-Za-z]))';
 const num = (s: string) => +s.replace(/[Oo]/g, '0').replace(/[lI]/g, '1');
 const X = '[x×X*✕]';
 
@@ -96,7 +97,7 @@ export interface Scheme { sets?: number; lo?: number; hi?: number; rest: string;
 export function readScheme(line: string): Scheme {
   let rest = line, sets: number | undefined, lo: number | undefined, hi: number | undefined;
   const take = (re: RegExp, f: (m: RegExpMatchArray) => void) => { const m = rest.match(re); if (m) { f(m); rest = rest.replace(m[0], ' '); return true; } return false; };
-  const R = `(${N}{1,3})(?:\\s*(?:-|–|—|to)\\s*(${N}{1,3}))?`;
+  const R = `(${REPS})(?:\\s*(?:-|–|—|to)\\s*(${REPS}))?`;
   const weightBit = '\\d+(?:[.,]\\d+)?\\s*(?:kgs?|lbs?)\\b';
   // "3 sets" next to "60 kg x 8" is sets, load and reps.
   const setsWord = take(new RegExp(`(?<![\\w.,])(${N}{1,2})\\s*(?:working\\s+)?sets?\\b\\s*(?:of|${X}|,|·|•|-)?`, 'i'), m => { sets = num(m[1]); });
@@ -105,7 +106,7 @@ export function readScheme(line: string): Scheme {
   if (lo === undefined) take(new RegExp(`(?<![\\w.,])${R}\\s*reps?\\b`, 'i'), m => { lo = num(m[1]); hi = m[2] ? num(m[2]) : lo; });
   if (lo === undefined && setsWord) take(new RegExp(`(?<![\\w.,])${R}(?!\\s*(?:kg|lb|[:.\\d]))`, 'i'), m => { lo = num(m[1]); hi = m[2] ? num(m[2]) : lo; });
   if (sets === undefined) take(new RegExp(`\\s${X}\\s*(\\d{1,2})\\s*$`, 'i'), m => { sets = +m[1]; });
-  if (sets === undefined && lo === undefined) take(/^\s*(\d)\s*[x×]\s*(?=[A-Za-z]{3})/i, m => { sets = +m[1]; });
+  if (sets === undefined && lo === undefined) take(/^\s*(\d)\s*[x×]\s*(?=[A-Za-z]{3}|[A-Za-z]{1,2}[\s-]+[A-Za-z]{3})/i, m => { sets = +m[1]; });
   rest = rest.replace(new RegExp(`@?\\s*${weightBit}`, 'gi'), ' ').replace(/@?\s*(?:RIR|RPE)\s*:?\s*[\d.–-]+|[\d.–-]+\s*(?:RIR|RPE)/gi, ' ').replace(/\b\d+(?:[.,]\d+)?\s*(?:min|sec|s|m)\b(?:\s*rest)?/gi, ' ').replace(/\s{2,}/g, ' ').trim();
   if (sets !== undefined && (sets < 1 || sets > LIMITS.sets)) sets = undefined;
   if (lo !== undefined && hi !== undefined) { if (hi < lo) [lo, hi] = [hi, lo]; if (lo < 1 || hi > 200) lo = hi = undefined; }
@@ -170,7 +171,7 @@ export function parseProgram(pages: string[][], all: Exercise[]): FoundDay[] {
         // Unknown text only counts as a lift when it came with sets, so app buttons and captions are ignored.
         if (m.ex || (listed && letters >= 4)) {
           const ex = m.ex && all.find(e => e.id === m.ex);
-          const [lo, hi] = ex ? PATTERNS[ex.pattern].reps : [6, 10];
+          const [lo, hi] = ex ? repsFor(ex) : [6, 10];
           cur = { raw: name, ex: m.ex, score: m.score, options: m.options, sets: s.sets ?? 2, lo: s.lo ?? lo, hi: s.hi ?? hi, guessed: !listed, sure: false, ...(pair ? { link: true } : {}) };
           table = 0;
           const d: FoundDay = open(), prev = d.items.find(i => i.raw.toLowerCase() === cur!.raw.toLowerCase() && !(listed && !i.guessed && (i.sets !== cur!.sets || i.lo !== cur!.lo || i.hi !== cur!.hi)));
