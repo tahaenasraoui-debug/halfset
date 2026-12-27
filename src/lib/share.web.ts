@@ -4,4 +4,4 @@ export async function saveText(name: string, text: string, mime: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 export function clearCopies() {}
-export async function shareText(message: string): Promise<string> { await navigator.clipboard.writeText(message); return 'Copied. Paste it anywhere, or into Import on another phone.'; }
+export async function shareText(message: string): Promise<string> { await navigator.clipboard.writeText(message); return 'Copied. Paste it anywhere, or into Import on another device.'; }

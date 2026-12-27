@@ -4,37 +4,44 @@ import { NUTRIENTS, N_AT, type Nutrient } from '../data/nutrients';
 import { changeAims, dayKey, FLOOR, kcalOf, mealOf, of, proteinFor, show, sum, unpackN, type Eat } from '../lib/food';
 import { cleanNum, cleanText, tidyNum } from '../lib/log';
 import { AIM, set, uid, useStore } from '../lib/store';
+import { many } from '../lib/when';
 import { AddFood } from './AddFood';
-import { Btn, Card, DayPick, Icon, IconBtn, Input, Line, Sheet, T } from './kit';
+import { Fill } from './Fill';
+import { Btn, Card, DayPick, Icon, IconBtn, Input, Line, T, Two, useWide } from './kit';
+import { Sheet } from './Sheet';
 import { useTheme } from './theme';
 import { useNow } from './useNow';
 
-const Bar = ({ part, h = 6, over }: { part: number; h?: number; over?: boolean }) => { const t = useTheme(); return <View style={{ height: h, borderRadius: h / 2, backgroundColor: t.line, overflow: 'hidden' }}><View style={{ height: h, width: `${Math.min(100, part * 100)}%`, backgroundColor: over ? t.ink : t.hot }} /></View>; };
+const Bar = ({ part, h = 6, over }: { part: number; h?: number; over?: boolean }) => { const t = useTheme(); return <Fill part={part} h={h} color={over ? t.ink : t.hot} />; };
 const PARTS: [Nutrient['group'], string][] = [['carb', 'Carbs in detail'], ['fat', 'Fats'], ['mineral', 'Minerals'], ['vitamin', 'Vitamins'], ['other', 'Other']];
 const stamp = () => Date.now();
 export function FoodDay() {
-  const { eats, aims } = useStore('eats', 'aims'), t = useTheme(), now = useNow(60000), [day, setDay] = useState<number | null>(null), on = day ?? now, [add, setAdd] = useState<'find' | 'scan' | null>(null), [edit, setEdit] = useState<Eat | null>(null), [aim, setAim] = useState(false), [more, setMore] = useState(false), [meal, setMeal] = useState(false);
+  const { eats, aims } = useStore('eats', 'aims'), t = useTheme(), wide = useWide(), now = useNow(60000), [day, setDay] = useState<number | null>(null), on = day ?? now, [add, setAdd] = useState<'find' | 'scan' | null>(null), [edit, setEdit] = useState<Eat | null>(null), [aim, setAim] = useState(false), [more, setMore] = useState(false), [meal, setMeal] = useState(false);
   const key = dayKey(on), list = eats.filter(e => dayKey(e.at) === key).sort((a, b) => a.at - b.at), { n, known } = sum(list);
   const eve = new Date(on); eve.setHours(12, 0, 0, 0); eve.setDate(eve.getDate() - 1); const prior = dayKey(eve.getTime()), before = eats.filter(e => dayKey(e.at) === prior);
   const at = () => { if (day === null || dayKey(day) === dayKey(now)) return stamp(); const d = new Date(day); d.setHours(12, 0, 0, 0); return Math.max(d.getTime(), (list.at(-1)?.at ?? 0) + 1000); };
   const kcal = Math.round(of(n, 'kcal')), left = aims.kcal ? aims.kcal - kcal : null;
   const again = () => { const base = at(); set(d => ({ eats: [...d.eats, ...before.map((e, i) => ({ ...e, id: uid() + i, at: base + i }))] })); };
   return <>
+    <Two left={<>
     <DayPick at={on} onChange={d => setDay(dayKey(d) === dayKey(Date.now()) ? null : d)} />
     <Card style={{ gap: 12 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${kcal} calories${aims.kcal ? ` of ${aims.kcal}` : ''}. Change targets`} onPress={() => setAim(true)} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' }}><View style={{ flexGrow: 1 }}><T k="big">{kcal.toLocaleString()}</T><T k="mute">{aims.kcal ? `of ${aims.kcal.toLocaleString()} kcal${left! > 0 ? `, ${left!.toLocaleString()} to go` : ''}` : 'kcal'}</T></View><View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="flag-outline" size={18} color={t.mute} /><T k="mute">{aims.kcal || aims.protein ? 'Targets' : 'Set targets'}</T></View></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${kcal} calories${aims.kcal ? ` of ${aims.kcal}` : ''}. Change targets`} onPress={() => setAim(true)} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' }}><View style={{ flexGrow: 1 }}><T k="big">{many(kcal)}</T><T k="mute">{aims.kcal ? `of ${many(aims.kcal)} kcal${left! > 0 ? `, ${many(left!)} to go` : ''}` : 'kcal'}</T></View><View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="flag-outline" size={18} color={t.mute} /><T k="mute">{aims.kcal || aims.protein ? 'Targets' : 'Set targets'}</T></View></Pressable>
       {!!aims.kcal && <Bar part={kcal / aims.kcal} over={kcal > aims.kcal * 1.12} h={8} />}
       <View style={{ flexDirection: 'row', gap: 12 }}>{(['protein', 'carbs', 'fat'] as const).map(k => { const v = Math.round(of(n, k)), a = aims[k]; return <View key={k} style={{ flex: 1, gap: 4 }}><T k="mute">{NUTRIENTS[N_AT[k]].name}</T><T k="num">{`${v} g`}</T>{!!a && <><Bar part={v / a} /><T k="mute">{`of ${a} g`}</T></>}</View>; })}</View>
     </Card>
     <View style={{ flexDirection: 'row', gap: 8 }}><Btn icon="add" label="Add food" onPress={() => setAdd('find')} style={{ flex: 1 }} /><Btn kind="line" icon="barcode-outline" label="Scan" say="Scan a barcode" onPress={() => setAdd('scan')} /></View>
     {!list.length && !!before.length && <Btn kind="line" icon="copy-outline" label="Same as the day before" onPress={again} />}
-    {!!list.length && <Card style={{ paddingVertical: 4 }}>{list.map((e, i) => { const a = unpackN(e.n); return <View key={e.id}>{i > 0 && <Line />}<View style={{ flexDirection: 'row', alignItems: 'center' }}><Pressable accessibilityRole="button" accessibilityLabel={`${e.name}, ${e.amt}, ${Math.round(of(a, 'kcal'))} calories. Change`} onPress={() => setEdit(e)} style={{ flex: 1, minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1 }}><T k="med" lines={2}>{e.name}</T><T k="mute" lines={1}>{`${e.g ? `${e.amt}, ` : ''}${Math.round(of(a, 'protein'))} g protein`}</T></View><T k="num">{Math.round(of(a, 'kcal')).toLocaleString()}</T></Pressable><IconBtn name="close" label={`Remove ${e.name}`} color={t.mute} onPress={() => set(d => ({ eats: d.eats.filter(x => x.id !== e.id) }))} /></View></View>; })}</Card>}
+    </>} right={<>
+    {wide && !list.length && <T k="mute" style={{ paddingTop: 12 }}>What you eat shows up here.</T>}
+    {!!list.length && <Card style={{ paddingVertical: 4 }}>{list.map((e, i) => { const a = unpackN(e.n); return <View key={e.id}>{i > 0 && <Line />}<View style={{ flexDirection: 'row', alignItems: 'center' }}><Pressable accessibilityRole="button" accessibilityLabel={`${e.name}, ${e.amt}, ${Math.round(of(a, 'kcal'))} calories. Change`} onPress={() => setEdit(e)} style={{ flex: 1, minHeight: 56, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flex: 1 }}><T k="med" lines={2}>{e.name}</T><T k="mute" lines={1}>{`${e.g ? `${e.amt}, ` : ''}${Math.round(of(a, 'protein'))} g protein`}</T></View><T k="num">{many(Math.round(of(a, 'kcal')))}</T></Pressable><IconBtn name="close" label={`Remove ${e.name}`} color={t.mute} onPress={() => set(d => ({ eats: d.eats.filter(x => x.id !== e.id) }))} /></View></View>; })}</Card>}
     {list.length > 1 && <Btn kind="text" icon="bookmark-outline" label="Save some of this as a meal" onPress={() => setMeal(true)} />}
     {!!list.length && <Card style={{ paddingVertical: 4 }}><Pressable accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T k="med">Vitamins, minerals and the rest</T></View><Icon name={more ? 'chevron-up' : 'chevron-down'} size={18} color={t.mute} /></Pressable>
       {more && <View style={{ gap: 16, paddingBottom: 12 }}>{!NUTRIENTS.some((x, i) => PARTS.some(p => p[0] === x.group) && n[i] !== null) ? <T k="mute">Quick entries only hold calories, protein, carbs and fat. Add a food from the list to see the rest.</T> : PARTS.map(([g, title]) => <View key={g} style={{ gap: 8 }}><T k="h2">{title}</T>{NUTRIENTS.map((x, i) => (x.group !== g ? null : <View key={x.id} style={{ gap: 3 }}><View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><T>{x.name}</T></View><T k="mute" c={n[i] === null ? t.mute : t.ink}>{`${show(n[i], x.unit)}${x.dv && n[i] !== null ? `, ${Math.round((n[i]! / x.dv) * 100)}%${x.max ? ' of limit' : ''}` : ''}`}</T></View>{!!x.dv && n[i] !== null && <Bar part={n[i]! / x.dv} h={4} over={!!x.max && n[i]! > x.dv} />}{n[i] !== null && known[i] < list.length && <T k="mute" style={{ fontSize: 13, lineHeight: 16 }}>{`Known for ${known[i]} of ${list.length} foods, so the real amount may be higher`}</T>}</View>))}</View>)}<T k="mute">Percentages use the US daily values for adults. Your own needs can differ.</T></View>}</Card>}
+    </>} />
     <AddFood open={!!add || !!edit} edit={edit} scan={add === 'scan'} at={at} onClose={() => { setAdd(null); setEdit(null); }} />
-    <Sheet open={aim} onClose={() => setAim(false)} title="Daily targets">{aim && <Targets onDone={() => setAim(false)} />}</Sheet>
-    <Sheet open={meal} onClose={() => setMeal(false)} title="Save as a meal">{meal && <Meal list={list} onDone={() => setMeal(false)} />}</Sheet>
+    <Sheet open={aim} onClose={() => setAim(false)} title="Daily targets" fit>{aim && <Targets onDone={() => setAim(false)} />}</Sheet>
+    <Sheet open={meal} onClose={() => setMeal(false)} title="Save as a meal" fit>{meal && <Meal list={list} onDone={() => setMeal(false)} />}</Sheet>
   </>;
 }
 function Targets({ onDone }: { onDone: () => void }) {

@@ -1,23 +1,25 @@
 import * as Haptics from 'expo-haptics';
-import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { GROUPS } from '../../data/muscles';
 import { addExtra, BOUNDS, cleanText, doneSets, fmtTime, isWork, lastFor, nextSet, plates, ramp, records, type Extra, type LoggedEx, type Session, type SetRow, typed } from '../../lib/log';
-import { isRest, nextTraining } from '../../lib/plan';
+import { isRest, nextTraining, type PlanItem } from '../../lib/plan';
 import { adviceFor, build, dayChange, type DayChange, defaultItem, dropOffer, edit, editEx, finish, keepChange, openOffer, shift, startSession, swapLift, without } from '../../lib/session';
 import { get, fromUnit, set, toUnit, useStore, type Data } from '../../lib/store';
 import { fmt, getCredits, getEx, volumeOf } from '../../lib/volume';
 import { allowAlarm } from '../../lib/alarm';
-import { Btn, Card, Chip, Icon, IconBtn, Input, Line, Screen, T } from '../../ui/kit';
+import { Btn, Card, Chip, Icon, IconBtn, Input, Line, Screen, T, Two, useWide } from '../../ui/kit';
+import { Coach } from '../../ui/Coach';
+import { useDayText } from '../../ui/DayList';
 import { HoldTimer } from '../../ui/HoldTimer';
-import { BodyPair, heatOf, MuscleThumb } from '../../ui/Muscles';
+import { BodyLit, BodyPair, heatOf, MuscleThumb } from '../../ui/Muscles';
 import { useSteps } from '../../ui/Later';
 import { LIFT_LINKS, Links } from '../../ui/Links';
 import { Picker } from '../../ui/Picker';
 import { KIND_LABEL, SetLine, setText, useCols } from '../../ui/SetLine';
 import { Start } from '../../ui/Start';
+import { useAwake } from '../../ui/useAwake';
 import { useTheme } from '../../ui/theme';
 import { useNow } from '../../ui/useNow';
 
@@ -30,29 +32,38 @@ export default function Train() {
   return <Next />;
 }
 
+/** The lifts of a day. The first few are there at once, the rest follow while nobody is looking at them yet. */
+function Lifts({ items }: { items: PlanItem[] }) {
+  const { sessions, lib, unit } = useStore('sessions', 'lib', 'unit'), n = useSteps(3, items.length);
+  return <Card style={{ paddingVertical: 6 }}>{items.slice(0, n).map((it, k) => {
+    const e = getEx(it.ex, lib), l = lastFor(sessions, it.ex, it.lo, it.hi, e?.kind ?? 'load');
+    return <View key={k}>{k > 0 && <Line />}<Pressable accessibilityRole="button" onPress={() => router.push(`/exercise/${it.ex}`)} style={({ pressed }) => ({ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}><MuscleThumb credits={getCredits(it.ex, lib)} size={56} /><View style={{ flex: 1 }}><T k="med">{e?.name ?? 'Removed exercise'}</T><T k="mute">{l ? `Last ${l.sets.map(s => `${s.w ? `${toUnit(s.w, unit)} x ` : ''}${s.r}`).join(', ')}` : `${it.lo === it.hi ? it.lo : `${it.lo} to ${it.hi}`} ${e?.kind === 'hold' ? 'seconds' : 'reps'}`}</T></View><View style={{ alignItems: 'center', minWidth: 32 }}><T k="num">{it.sets}</T><T k="mute">{it.sets === 1 ? 'set' : 'sets'}</T></View></Pressable></View>;
+  })}</Card>;
+}
 function Next() {
-  const { plan, sessions, unit, lib, light, offer } = useStore('plan', 'sessions', 'unit', 'lib', 'light', 'offer'); const t = useTheme(); const [pick, setPick] = useState<{ days: unknown; i: number } | null>(null);
-  if (!plan) return <Screen title="Lift"><Links items={LIFT_LINKS} /><T>{sessions.length > 2 ? 'Pick a split. It starts with the lifts and weekly sets from your log.' : 'You have no split right now.'}</T><Btn label="Pick a split" onPress={() => router.push('/switch')} /><Btn kind="line" label="Start a free workout" onPress={() => startSession(null)} /></Screen>;
+  const { plan, sessions, lib, light, offer } = useStore('plan', 'sessions', 'lib', 'light', 'offer'); const t = useTheme(), wide = useWide(), text = useDayText(); const [pick, setPick] = useState<{ days: unknown; i: number } | null>(null);
+  if (!plan) return <Screen title="Lift"><Links items={LIFT_LINKS} /><T>{sessions.length > 2 ? 'Pick a split. It starts with the lifts and weekly sets from your log.' : 'You have no split right now.'}</T><Btn label="Pick a split" onPress={() => router.push('/switch')} /><Btn kind="line" icon="options-outline" label="Make a program" onPress={() => router.push('/make')} /><Btn kind="line" label="Start a free workout" onPress={() => startSession(null)} /></Screen>;
   // A day picked in the old split means nothing in a new one.
   const i = pick?.days === plan.days ? pick.i : nextTraining(plan, plan.next), d = plan.days[i];
   const ok = d && !isRest(d), todo = d.items.map(x => (light > 0 ? { ...x, sets: Math.ceil(x.sets / 2) } : x)), day = volumeOf(todo.reduce<Record<string, number>>((o, x) => ({ ...o, [x.ex]: (o[x.ex] ?? 0) + x.sets }), {}), lib).groups, heat = heatOf(todo, lib), change = openOffer({ offer, plan });
   return (
-    <Screen title={d.name} footer={<Btn label={`Start ${d.name}`} disabled={!ok || !d.items.length} onPress={() => { startSession(i); setPick(null); }} />}>
+    <Screen title={d.name} wide footer={<Btn label={`Start ${d.name}`} disabled={!ok || !d.items.length} onPress={() => { startSession(i); setPick(null); }} />}>
+      <Two left={<>
       <Links items={LIFT_LINKS} />
       {plan.days.filter(x => !isRest(x)).length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>{plan.days.map((x, k) => isRest(x) ? null : <Chip key={k} label={k === plan.next ? `${x.name}, next` : x.name} on={k === i} onPress={() => setPick({ days: plan.days, i: k })} />)}</ScrollView>}
+      {!change && <Coach />}
       {change && <Card style={{ gap: 6 }}><T k="h2">{`Keep this for the next ${change.name}?`}</T>{change.lines.map(x => <T key={x} k="mute">{x}</T>)}<View style={{ flexDirection: 'row', gap: 8 }}><Btn kind="line" label="No" say="Leave the day as it was" onPress={dropOffer} style={{ flex: 1 }} /><Btn kind="line" label="Keep changes" onPress={() => keepChange(change)} style={{ flex: 1 }} /></View></Card>}
       {light > 0 && <T k="med">{`Lighter week: half the sets for ${light === 1 ? 'one more session' : `${light} more sessions`}.`}</T>}
-      {d.items.length ? <>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-          <BodyPair heat={heat} height={196} />
-          <View style={{ flex: 1 }}><T k="big">{todo.reduce((n, x) => n + x.sets, 0)}</T><T k="mute" style={{ marginBottom: 10 }}>{`sets, ${d.items.length} ${d.items.length === 1 ? 'lift' : 'lifts'}`}</T>
+      {!!d.items.length && <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 28 : 16 }}>
+          <BodyPair heat={heat} height={wide ? 320 : 196} />
+          <View style={{ flex: 1 }}><T k="big">{todo.reduce((n, x) => n + x.sets, 0)}</T><T k="mute" style={{ marginBottom: 10 }}>{text(todo).replace(/^\d+ /, '')}</T>
             {GROUPS.filter(g => day[g.id] >= 1).sort((a, b) => day[b.id] - day[a.id]).slice(0, 5).map(g => <View key={g.id} style={{ flexDirection: 'row', gap: 6 }}><View style={{ flex: 1 }}><T k="mute" lines={1}>{g.name}</T></View><T k="mute" c={t.ink}>{fmt(day[g.id])}</T></View>)}</View>
         </View>
         {!sessions.length && <T k="mute">End each working set 0 to 2 reps before failure. Mark easier ones as warm-ups.</T>}
-        <Card style={{ paddingVertical: 6 }}>{todo.map((it, k) => {
-          const e = getEx(it.ex, lib), l = lastFor(sessions, it.ex, it.lo, it.hi, e?.kind ?? 'load');
-          return <View key={k}>{k > 0 && <Line />}<Pressable accessibilityRole="button" onPress={() => router.push(`/exercise/${it.ex}`)} style={({ pressed }) => ({ minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: pressed ? 0.6 : 1 })}><MuscleThumb credits={getCredits(it.ex, lib)} size={56} /><View style={{ flex: 1 }}><T k="med">{e?.name ?? 'Removed exercise'}</T><T k="mute">{l ? `Last ${l.sets.map(s => `${s.w ? `${toUnit(s.w, unit)} x ` : ''}${s.r}`).join(', ')}` : `${it.lo === it.hi ? it.lo : `${it.lo} to ${it.hi}`} ${e?.kind === 'hold' ? 'seconds' : 'reps'}`}</T></View><View style={{ alignItems: 'center', minWidth: 32 }}><T k="num">{it.sets}</T><T k="mute">{it.sets === 1 ? 'set' : 'sets'}</T></View></Pressable></View>;
-        })}</Card></> : <Card><T k="mute">This day is empty. Add lifts under Split.</T></Card>}
+      </>}
+      {/* Drawn anew for another day, so its first lifts are there at once. */}
+      </>} right={d.items.length ? <Lifts key={`${plan.splitId}-${i}`} items={todo} /> : <Card><T k="mute">This day is empty. Add lifts under Split.</T></Card>} />
       <Btn kind="text" label="Start a free workout" onPress={() => startSession(null)} />
     </Screen>
   );
@@ -67,20 +78,27 @@ function Rest({ done, all, onPick }: { done: number; all: number; onPick: () => 
   return <Pressable accessibilityRole="button" accessibilityHint="Changes the rest time" onPress={onPick} style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}><T k="num" c={over ? t.hot : undefined}>{fmtTime(Math.max(0, now - lastSet) / 1000)}</T><T k="mute">{over ? 'rested' : restSec ? `of ${fmtTime(restSec)} rest` : 'since last set'}</T><Icon name="timer-outline" size={18} color={t.mute} /></Pressable>;
 }
 
+/** How far the rest is, as a line along the top of the bar. Readable from a bench away. */
+function RestLine() {
+  const { lastSet, restSec } = useStore('lastSet', 'restSec'), t = useTheme(), now = useNow(1000, !!lastSet && !!restSec); if (!lastSet || !restSec) return null;
+  return <View pointerEvents="none" style={{ position: 'absolute', top: -2, left: 0, right: 0, height: 4, backgroundColor: t.line }}><View style={{ height: 4, width: `${Math.min(100, Math.max(0, ((now - lastSet) / (restSec * 1000)) * 100))}%`, backgroundColor: t.hot }} /></View>;
+}
 function Active({ onDone }: { onDone: (s: { s: Session; change: DayChange | null } | null) => void }) {
-  useKeepAwake();
-  const { active, plan, lib, unit, sessions, restSec } = useStore('active', 'plan', 'lib', 'unit', 'sessions', 'restSec'); const a = active!, [rests, setRests] = useState(false);
+  useAwake(true);
+  const { active, plan, lib, unit, sessions, restSec } = useStore('active', 'plan', 'lib', 'unit', 'sessions', 'restSec'); const a = active!, wide = useWide(), [rests, setRests] = useState(false);
   const [sheet, setSheet] = useState<{ swap: number } | 'add' | null>(null), [ask, setAsk] = useState(false), [toss, setToss] = useState(false);
   const shown = useSteps(1, a.items.length), swap = useCallback((k: number) => setSheet({ swap: k }), []);
   const done = a.items.reduce((n, l) => n + l.sets.filter(s => s.done).length, 0), left = a.items.reduce((n, l) => n + l.sets.filter(s => !s.done).length, 0);
   const save = () => { const change = dayChange(a, plan, ex => getEx(ex, lib)?.name ?? 'Removed exercise'), s = finish(change); onDone(s && { s, change }); };
   const end = () => { if (left && !ask) return setAsk(true); save(); };
+  const cards = a.items.slice(0, shown).map((l, k) => <Lift key={`${l.ex}-${a.items.slice(0, k).filter(x => x.ex === l.ex).length}`} l={l} k={k} n={a.items.length} pair={a.items[k + 1]} onSwap={swap} unit={unit} lib={lib} sessions={sessions} light={!!a.light} />);
   return (
     <>
-      <Screen title={a.name} footer={<>{ask ? (
+      <Screen title={a.name} wide edge={<RestLine />} footer={<>{ask ? (
         <View style={{ gap: 8 }}><T k="med" live>{done ? `${left} ${left === 1 ? 'set is' : 'sets are'} not ticked and will not be saved.` : 'Nothing is ticked, so there is nothing to save. Fill in weight and reps, then tick the sets you did.'}</T><View style={{ flexDirection: 'row', gap: 8 }}><Btn kind={done ? 'line' : 'main'} label="Keep going" onPress={() => setAsk(false)} style={{ flex: 1 }} /><Btn kind={done ? 'main' : 'danger'} label={done ? 'Save workout' : 'Throw away'} onPress={save} style={{ flex: 1 }} /></View></View>
       ) : <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><Rest done={done} all={done + left} onPick={() => setRests(!rests)} /></View><Btn label="Finish" onPress={end} /></View>}{rests && !ask && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingTop: 8 }}>{RESTS.map(x => <Chip key={x} label={x ? fmtTime(x) : 'No buzz'} on={restSec === x} onPress={() => { set({ restSec: x }); setRests(false); if (x) allowAlarm(); }} />)}</ScrollView>}</>}>
-        {a.items.slice(0, shown).map((l, k) => <Lift key={`${l.ex}-${a.items.slice(0, k).filter(x => x.ex === l.ex).length}`} l={l} k={k} n={a.items.length} pair={a.items[k + 1]} onSwap={swap} unit={unit} lib={lib} sessions={sessions} light={!!a.light} />)}
+        {/* Rows of two rather than two columns: the tab key then goes in order, and adding a lift moves nothing. */}
+        {wide ? cards.flatMap((x, k) => (k % 2 ? [] : [<Two key={k} left={x} right={cards[k + 1]} />])) : cards}
         {!a.items.length && <T k="mute">Add your first exercise.</T>}
         {/* These wait for the last lift, so they never slide away under a finger. */}
         {shown === a.items.length && <><Btn kind="line" icon="add" label="Add exercise" onPress={() => setSheet('add')} />
@@ -158,17 +176,23 @@ const Lift = memo(function Lift({ l, k, n, pair, onSwap, unit, lib, sessions, li
 });
 
 function Summary({ s, change, onClose }: { s: Session; change: DayChange | null; onClose: () => void }) {
-  const [kept, setKept] = useState(false);
+  const [kept, setKept] = useState(false), wide = useWide();
   const { lib, sessions, unit, plan } = useStore('lib', 'sessions', 'unit', 'plan'); const v = volumeOf(doneSets([s], 0), lib), best = records(s, sessions, ex => getEx(ex, lib)?.kind);
   const n = s.items.reduce((x, l) => x + l.sets.filter(isWork).length, 0);
   return (
-    <Screen title="Saved" footer={<Btn label="Done" onPress={onClose} />}>
-      <T>{`${n} working ${n === 1 ? 'set' : 'sets'} in ${fmtTime(((s.end ?? s.start) - s.start) / 1000)}.`}</T>
+    <Screen title="Saved" wide footer={<Btn label="Done" onPress={onClose} />}><Two left={<>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 28 : 16 }}>
+        <BodyLit heat={heatOf(s.items.map(l => ({ ex: l.ex, sets: l.sets.filter(isWork).length })), lib)} height={wide ? 320 : 212} />
+        <View style={{ flex: 1, gap: 8 }}>
+          <View><T k="big">{n}</T><T k="mute">{`working ${n === 1 ? 'set' : 'sets'}`}</T></View>
+          <View><T k="big">{fmtTime(((s.end ?? s.start) - s.start) / 1000)}</T><T k="mute">{s.name}</T></View>
+        </View>
+      </View>
       {n === 0 && s.split && <T k="med">Only warm-ups, so this day does not count as done.</T>}
       {plan && s.split === plan.splitId && <T k="mute">{`Next: ${plan.days[plan.next]?.name}`}</T>}
       {!!best.length && <Card style={{ gap: 6 }}><T k="h2">{best.length === 1 ? 'New best' : 'New bests'}</T>{best.map(b => <View key={b.ex} style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><T>{getEx(b.ex, lib)?.name}</T></View><T k="mute">{setText(b.set, b.kind, unit)}</T></View>)}</Card>}
       {change && <Card style={{ gap: 6 }}><T k="h2">{kept ? 'Kept for next time' : `Keep this for the next ${change.name}?`}</T>{change.lines.map(x => <T key={x} k="mute">{x}</T>)}{!kept && <Btn kind="line" label="Keep changes" onPress={() => { keepChange(change); setKept(true); }} />}</Card>}
-      {n > 0 && <Card><T k="h2">Sets this session</T>{GROUPS.filter(g => v.groups[g.id]).sort((a, b) => v.groups[b.id] - v.groups[a.id]).map((g, i) => <View key={g.id}>{i > 0 && <Line />}<View style={{ flexDirection: 'row', minHeight: 40, alignItems: 'center' }}><View style={{ flex: 1 }}><T>{g.name}</T></View><T k="num">{fmt(v.groups[g.id])}</T></View></View>)}</Card>}
+      </>} right={n > 0 && <Card><T k="h2">Sets this session</T>{GROUPS.filter(g => v.groups[g.id]).sort((a, b) => v.groups[b.id] - v.groups[a.id]).map((g, i) => <View key={g.id}>{i > 0 && <Line />}<View style={{ flexDirection: 'row', minHeight: 40, alignItems: 'center' }}><View style={{ flex: 1 }}><T>{g.name}</T></View><T k="num">{fmt(v.groups[g.id])}</T></View></View>)}</Card>} />
     </Screen>
   );
 }

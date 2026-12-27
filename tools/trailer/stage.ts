@@ -25,7 +25,7 @@ const BEAR: Bear[] = [
 const PHONE: Phone[] = [
   { from: 21, to: 25, text: 'Screenshot your old program.', shots: ['old', 'f2'], read: 'Halfset types it in for you.' },
   { from: 25, to: 26.5, text: 'One tap per set.', shots: ['b1', 'b2'] }, { from: 26.5, to: 28, text: 'Skill trees, or your own path.', shots: ['skills'] },
-  { from: 28, to: 29.5, text: 'GPS runs and maps without a signal.', shots: ['e1'] }, { from: 29.5, to: 31, text: '7,448 foods, all offline.', shots: ['food'] },
+  { from: 28, to: 29.5, text: 'GPS runs and maps without a signal.', shots: ['live', 'e1'] }, { from: 29.5, to: 31, text: '7,448 foods, all offline.', shots: ['food'] },
 ];
 /** What he does and when, in seconds. Every start is on a beat. */
 const SHOW: [number, string][] = [[0, ''], [1, 'Noodle arms'], [3, 'Disco'], [4, 'Running man'], [5, 'Chicken'], [6, 'Squat kicks'], [7, 'Floor slide'], [8, 'Air guitar'], [8.75, ''], [18.99, 'Slav squat'], [20, 'Squat kicks'], [30.9, 'Floss'], [32, 'Twist'], [33, 'Double biceps']];

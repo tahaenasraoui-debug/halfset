@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { askReset, changePassword, confirm, deleteAccount, devices, forget, HAS_SERVER, removeDevice, owner, reset, say, signIn, signUp, SITE, sync, syncAll, takeNote, useAccount, type Device } from '../lib/account';
 import { get, useStore } from '../lib/store';
+import { FROM, HERE } from '../lib/here';
+import { when } from '../lib/when';
 import { useTheme } from '../ui/theme';
 import { Btn, Card, Icon, Input, Line, Row, Screen, T, Tabs } from '../ui/kit';
 
 export { ErrorBoundary } from '../ui/Crash';
-const when = (n: number) => new Date(n).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const Pass = ({ label, value, onChange, fresh }: { label: string; value: string; onChange: (s: string) => void; fresh?: boolean }) => <View style={{ gap: 4 }}><T k="med">{label}</T><Input label={label} secret={fresh ? 'new' : 'current'} max={256} value={value} onChange={onChange} />{fresh && <T k="mute">15 characters or more. A few words in a row work well.</T>}</View>;
 export default function AccountScreen() { const a = useAccount(); return !HAS_SERVER ? <Screen title="Account" back><T>This build has no server to sign in to.</T></Screen> : a ? <Mine email={a.email} at={a.at} /> : <Enter />; }
 
@@ -32,7 +33,7 @@ function Enter() {
       {(mode === 'new' || mode === 'in') && <><T>Get your log back after a lost phone, or use two phones. Everything else works without this.</T><Tabs value={mode} options={[['new', 'New account'], ['in', 'I have one']]} onChange={m => to(m)} /></>}
       {codes ? <><T>{`If ${email.trim()} ${mode === 'code' ? 'can be used' : 'has an account'}, an email with a 10-digit code is on its way. It works for 15 minutes.`}</T><View style={{ gap: 4 }}><T k="med">Code</T><Input label="Code" code max={14} value={code} onChange={s => setCode(s.replace(/[^\d ]/g, ''))} /></View></> : <View style={{ gap: 4 }}><T k="med">Email</T><Input label="Email" email max={254} value={email} onChange={setEmail} /></View>}
       {(mode === 'new' || mode === 'in' || mode === 'reset') && <Pass label={mode === 'reset' ? 'New password' : 'Password'} value={pw} onChange={setPw} fresh={mode !== 'in'} />}
-      {other && (mode === 'new' || mode === 'in') && <Card style={{ gap: 8 }}><T k="med" live>This phone still has a log from another account.</T><Tabs value={mix} options={[['keep', 'Add it to this one'], ['clean', 'Delete it here']]} onChange={setMix} /><T k="mute">{mix === 'clean' ? 'It is deleted from this phone when you sign in. What the other account saved online stays there.' : 'Only add it if it is yours.'}</T></Card>}
+      {other && (mode === 'new' || mode === 'in') && <Card style={{ gap: 8 }}><T k="med" live>{`There is still a log from another account ${HERE}.`}</T><Tabs value={mix} options={[['keep', 'Add it to this one'], ['clean', 'Delete it here']]} onChange={setMix} /><T k="mute">{mix === 'clean' ? `It is deleted ${FROM} when you sign in. What the other account saved online stays there.` : 'Only add it if it is yours.'}</T></Card>}
       {!!msg && <T k="med" live>{msg}</T>}
       {mode === 'in' && <Btn kind="text" label="Forgot password" onPress={() => to('forgot')} style={{ alignSelf: 'flex-start' }} />}
       {codes && <Btn kind="text" label="No email? Go back" onPress={() => to(mode === 'code' ? 'new' : 'forgot')} style={{ alignSelf: 'flex-start' }} />}
@@ -48,16 +49,16 @@ function Mine({ email, at }: { email: string; at: number }) {
   const show = (x: typeof open) => { setOpen(o => (o === x ? '' : x)); setA(''); setB(''); setMsg(''); };
   return (
     <Screen title="Account and sync" back>
-      <View><T k="med">{email}</T><T k="mute">{at ? `Last synced ${when(at)}` : 'Not synced yet'}</T></View>
+      <View><T k="med">{email}</T><T k="mute">{at ? `Last synced ${when(at, 'stamp')}` : 'Not synced yet'}</T></View>
       <Btn kind="line" icon="sync-outline" label={busy ? 'One moment' : 'Sync now'} disabled={busy} onPress={() => run(sync, 'Up to date.')} />{!!msg && <T k="med" live>{msg}</T>}
-      {!!list?.length && <Card style={{ paddingVertical: 8 }}><T k="h2">Signed in on</T>{list.map((d, i) => <View key={d.id}>{i > 0 && <Line />}<Row title={d.here ? `${d.device}, this one` : d.device} sub={`Last used ${when(d.seen)}`} right={d.here ? undefined : <Btn kind="text" label="Sign out" onPress={() => run(async () => { await removeDevice(d.id); load(); })} />} /></View>)}</Card>}
+      {!!list?.length && <Card style={{ paddingVertical: 8 }}><T k="h2">Signed in on</T>{list.map((d, i) => <View key={d.id}>{i > 0 && <Line />}<Row title={d.here ? `${d.device}, this one` : d.device} sub={`Last used ${when(d.seen, 'stamp')}`} right={d.here ? undefined : <Btn kind="text" label="Sign out" onPress={() => run(async () => { await removeDevice(d.id); load(); })} />} /></View>)}</Card>}
       <Card style={{ paddingVertical: 4 }}>
         <Row icon="key-outline" title="Change password" open={open === 'pw'} onPress={() => show('pw')} right={<Icon name={open === 'pw' ? 'chevron-up' : 'chevron-down'} size={16} />} />
         {open === 'pw' && <View style={{ gap: 12, paddingBottom: 12 }}><Pass label="Current password" value={a} onChange={setA} /><Pass label="New password" fresh value={b} onChange={setB} /><Btn label="Change password" disabled={!a || b.length < 15 || busy} onPress={() => run(async () => { await changePassword(a, b); setOpen(''); load(); }, 'Password changed. Other devices were signed out.')} /></View>}<Line />
         <Row icon="log-out-outline" title="Sign out" open={open === 'out'} onPress={() => show('out')} right={<Icon name={open === 'out' ? 'chevron-up' : 'chevron-down'} size={16} />} />
-        {open === 'out' && <View style={{ gap: 8, paddingBottom: 12 }}><Btn kind="line" label="Sign out, keep my log on this phone" disabled={busy} onPress={() => run(() => forget())} /><Btn kind="danger" label="Sign out and delete it from this phone" disabled={busy || unsaved} onPress={() => run(async () => { await syncAll(); await forget(true); })} />{unsaved && <T k="med">Finish your open workout and save or clear your run first. They are not online yet.</T>}<T k="mute">Deleting syncs first, so nothing is lost. If that fails, nothing is deleted.</T></View>}<Line />
+        {open === 'out' && <View style={{ gap: 8, paddingBottom: 12 }}><Btn kind="line" label={`Sign out, keep my log ${HERE}`} disabled={busy} onPress={() => run(() => forget())} /><Btn kind="danger" label={`Sign out and delete it ${FROM}`} disabled={busy || unsaved} onPress={() => run(async () => { await syncAll(); await forget(true); })} />{unsaved && <T k="med">Finish your open workout and save or clear your run first. They are not online yet.</T>}<T k="mute">Deleting syncs first, so nothing is lost. If that fails, nothing is deleted.</T></View>}<Line />
         <Row icon="trash-outline" title="Delete account" open={open === 'del'} onPress={() => show('del')} right={<Icon name={open === 'del' ? 'chevron-up' : 'chevron-down'} size={16} />} />
-        {open === 'del' && <View style={{ gap: 12, paddingBottom: 12 }}><T>This removes your email, password and everything saved online, right away and for good. Your log stays on this phone.</T><Pass label="Password" value={a} onChange={setA} /><Btn kind="danger" label="Delete account" disabled={!a || busy} onPress={() => run(() => deleteAccount(a))} /></View>}
+        {open === 'del' && <View style={{ gap: 12, paddingBottom: 12 }}><T>{`This removes your email, password and everything saved online, right away and for good. Your log stays ${HERE}.`}</T><Pass label="Password" value={a} onChange={setA} /><Btn kind="danger" label="Delete account" disabled={!a || busy} onPress={() => run(() => deleteAccount(a))} /></View>}
       </Card>
     </Screen>
   );

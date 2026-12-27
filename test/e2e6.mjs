@@ -1,9 +1,9 @@
 // The five tabs, food, sleep, skills and the stats page. node test/e2e6.mjs <web export folder> <screenshot folder>
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs'; import { YEAR } from './year.mjs';
 const [dir, out] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const srv = await serve(dir, 8126), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = []; let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
+const srv = await serve(dir), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = []; let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const page = async (o = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, hasTouch: true, ...o }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push('pageerror ' + e.message)); p.on('console', m => m.type() === 'error' && !/ERR_FAILED|ERR_INTERNET/.test(m.text()) && errs.push(m.text())); return p; };
-const U = 'http://localhost:8126', seen = l => l.filter({ visible: true }).last(), wait = p => p.waitForTimeout(560);
+const U = srv.at, seen = l => l.filter({ visible: true }).last(), wait = p => p.waitForTimeout(560);
 const btn = async (p, n, exact = true) => { await wait(p); await seen(p.getByRole('button', { name: n, exact })).click(); }, tab = async (p, n) => { await wait(p); await seen(p.getByRole('tab', { name: n })).click(); await p.waitForTimeout(350); }, shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` });
 const st = (p, k = 'state') => p.evaluate(k => JSON.parse(localStorage[`halfset:${k}`] ?? '[]'), k);
 const p = await page();

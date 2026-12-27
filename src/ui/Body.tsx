@@ -5,7 +5,7 @@ import { BodyScene } from './bodyScene';
 import { guard } from '../lib/guard';
 import { LEVELS, paceNow } from '../lib/pace';
 import { get } from '../lib/store';
-import { Btn, Chip, T } from './kit';
+import { Btn, Chip } from './kit';
 import { BodyPair } from './Muscles';
 import { Surface } from './Surface';
 import { loadParts } from './bodyParts';

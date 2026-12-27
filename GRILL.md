@@ -1,4 +1,4 @@
-# Grilling, 26 December 2026
+# Grilling, 26 and 27 December 2026
 
 Findings are saved as they turn up. `[ ]` open, `[x]` fixed. "Read" = seen in the code, "Shown" = reproduced.
 
@@ -32,19 +32,19 @@ Also fixed on the way: "3 x Z press", "3 x Lu raise" and "3 x L-sit". Every lift
 - [x] 14. (Reported) The split list is a wall of text.
 - [x] 15. (Reported) "Keep my volume" is repeated everywhere and sounds machine-written.
 
-## Round 5: through the eyes of lifting creators
+## Round 5: through the eyes of different training styles
 
-These scores are guesses about how the app fits each training style. The people named did not see or rate the app. Do not quote them anywhere.
+These scores are guesses about how the app fits each training style. Nobody outside this project rated the app.
 
-What the guesses rest on: Mundy's own TikTok posts (few sets per lift, upper/lower or full body, 2 to 3 times a week, picks days by feel). A third-party plan in TNF's style (1 to 2 sets per lift, to failure). Oestreicher's Boostcamp pages (push/pull/legs plus upper/lower over 5 days, and push/pull/legs over 6). Yo Talks' video titles (full body, 3 times a week, isometrics). Page titles about Clark Kent (upper/lower "infinity"). Only titles and summaries were found for the last two, so those are the weakest.
+What the guesses rest on: public posts, videos and program pages about each style. For the last two only titles and summaries were found, so those are the weakest.
 
 | Style | Before | After | What was missing |
 |---|---|---|---|
-| Elijah Mundy | 6 | 8 | Setup gave everyone about 66 sets a week. Low volume is now a choice (about 41). |
-| TNF | 5 | 8 | No quick way to train everything in low reps, and no word on how hard a set should be. |
-| Jacob Oestreicher | 7 | 8 | Both of his splits were there, but buried in a wall of text. |
-| Yo Talks | 6 | 8 | No isometrics apart from planks, hangs and skills. |
-| Clark Kent | 7 | 9 | The infinity splits were there, but you could not see the rotation. |
+| Few sets per lift, upper/lower or full body, days picked by feel | 6 | 8 | Setup gave everyone about 66 sets a week. Low volume is now a choice (about 41). |
+| 1 to 2 sets per lift, all to failure | 5 | 8 | No quick way to train everything in low reps, and no word on how hard a set should be. |
+| Push/pull/legs with upper/lower over 5 days | 7 | 8 | Both splits were there, but buried in a wall of text. |
+| Full body 3 times a week, with isometrics | 6 | 8 | No isometrics apart from planks, hangs and skills. |
+| Upper/lower "infinity", without fixed weekdays | 7 | 9 | The infinity splits were there, but you could not see the rotation. |
 
 - [x] 16. Weekly sets: Low, Medium or High in setup.
 - [x] 17. One rep range for every weighted lift, in the Split tab.
@@ -153,3 +153,43 @@ Measured on a computer: the app's code without the fast compiler phones lack, wi
 - [x] 88. Opening the exercise list drew everything at once and froze for half a second at a sixth of the speed. It opens first and fills in after, 0.13 to 0.19 seconds.
 - [x] 89. Starting a workout draws the first lift, then the others one by one. The You page shows the numbers before the 3D body.
 - [ ] 90. (Needs the phone) The 3D body, the map and the screenshot reader on a real phone with 2 GB of memory.
+
+## Round 16: where other apps were ahead
+
+Halfset was put next to other training, running and food apps, row by row. This round is about the rows it lost, and then about parts that were already fine. All of it was tested in a browser and with unit tests, not on a phone.
+
+Lost work:
+
+- [x] 91. (High, in builds up to 9) Saved map areas and the shared backup file could end up empty. In this Expo version writing a file finishes later, and the app did not wait for it. It waits now, and `test/files.test.ts` fails with the old lines.
+- [x] 92. (High) Areas saved by an older build can still hold empty files. They are found once at the first start, and the area says "Not finished" with a button to continue.
+- [x] 93. (High) A lost or broken log was gone unless the person had made a backup. The phone app now copies the log once a day, keeps the last five, and can also save into a folder outside the app. Restoring first copies what is there.
+- [x] 94. (High) In the browser version the screen could turn off during a run, which ends the recording. It stays on while a run records.
+- [x] 95. When something broke, nobody could tell what. A short technical note is kept in Settings, without anything about the person, and only they can share it.
+
+Rows other apps won:
+
+- [x] 96. No plan made for you. The program maker asks for equipment, days, time, sets, muscles that come first and muscles to leave out, and shows the week before you accept it.
+- [x] 97. The app never said when to change something. It now makes one suggestion at a time, from your own log, with the reason, and only after a month of steady training. Nothing changes without a yes, and it can be undone.
+- [x] 98. Packaged foods could only be found by barcode. They can be searched by name now, on a button press and not while typing, because Open Food Facts asks for that.
+- [x] 99. You could not follow a route. GPX files and your own runs can be followed now, with the distance left, a warning when you leave the route, and your old time to race against. Splits can be read out loud.
+- [x] 100. The map was made for cars. It shows paths, trails, running tracks, water taps and toilets now, in light and dark, with 26 layers instead of 55.
+- [x] 101. The browser version needed a connection to open. It keeps itself on the device now, so it opens without one, and it can go on the home screen. That is the only way onto an iPhone today.
+
+Already fine, made better:
+
+- [x] 102. On a computer it was one narrow column over a stretched bottom bar. There is a side menu and two columns now.
+- [x] 103. Sheets can be dragged closed, close with Escape, and take the keyboard focus and give it back. They are layers in the app's own window, because a separate window does not make room for the keyboard on newer Android.
+- [x] 104. The phone app and the browser version opened with a white flash, in dark mode too.
+- [x] 105. 31 fonts nobody saw were part of the app.
+- [x] 106. The run history had no calendar. The Log has a month view.
+- [x] 107. A long split name ran off the screen. Found by random tapping.
+- [x] 108. Several texts said "on this phone" in a browser.
+
+Time until a page shows in a browser at a sixth of its speed, before and after: Skills 1.40 to 0.81 seconds, Split 0.72 to 0.48, You 0.84 to 0.61, Volume 0.99 to 0.89, Run 0.62 to 0.55, app start 3.2 to 3.0. Exercises, Fuel, Log and starting a workout stayed about the same.
+
+- [ ] 109. (Needs the phone) Typing and dragging in the sheets, how smooth the map moves, spoken splits, the daily copies and the folder.
+- [ ] 110. (Needs an iPhone) Everything in the phone app.
+- [x] 111. (Left as it is) `npm audit` lists 4 moderate issues. All come from one package inside Expo's build tools, which reads only this project's own files and is not part of the app. The offered fix would go back to Expo 52.
+- [x] 112. (Read) Safari deletes what a website saved after seven days without a visit, unless the site is on the home screen. An iPhone in a normal tab would lose the whole log after a holiday. The browser version now says so on its first page and in Settings, only there. `src/lib/home.web.ts`.
+- [x] 113. Zoomed in on the lungs or the stomach, the body covered the page title and the settings button.
+- [x] 114. The map wrote the names of islands on top of the water inside them. An island is too large to be named at a runner's zoom.

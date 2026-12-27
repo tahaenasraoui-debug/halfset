@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NUTRIENTS, N_AT } from '../src/data/nutrients';
 import { PLAIN } from '../src/data/plainFoods';
-import { cleanCode, goodCode, longCode, lookUp, readProduct } from '../src/lib/barcode';
+import { askable, cleanCode, goodCode, longCode, lookUp, readHits, readProduct, searchFoods } from '../src/lib/barcode';
 import { parseClock } from '../src/lib/clock';
 import { changeAims, find, kcalOf, NO_AIMS, mealOf, of, onTarget, pack, portion, readBook, recents, scale, sum, toFood, unpackN, type Eat } from '../src/lib/food';
 import { BANDS, bandFor, brain, form, FORMS, lungs, muscleGrowth, nextBand, stomach } from '../src/lib/growth';
@@ -38,6 +38,21 @@ describe('barcodes', () => {
   it('turns grams into the units we show', () => { const f = readProduct({ product: { product_name: 'X', nutriments: { 'energy-kcal_100g': 100, proteins_100g: 5, sodium_100g: 0.4 } } }, '1')!; expect(of(unpackN(f.n), 'sodium')).toBeCloseTo(400, 0); });
   it('refuses junk', () => { for (const x of [null, {}, [], 'x', { product_name: 'A' }, { product_name: 'A', nutriments: { 'energy-kcal_100g': 'NaN' } }, { product_name: 'A', nutriments: { 'energy-kcal_100g': -4 } }]) { expect(readProduct(x, '1')).toBeNull(); expect(readProduct({ product: x }, '1')).toBeNull(); } });
   it('tells offline, unknown and busy apart', async () => { const r = (s: number, b: unknown = {}) => (async () => new Response(JSON.stringify(b), { status: s })) as unknown as typeof fetch; expect(await lookUp('3017620422003', (async () => { throw new TypeError('x'); }) as unknown as typeof fetch)).toEqual({ why: 'offline' }); expect(await lookUp('3017620422003', r(404))).toEqual({ why: 'unknown' }); expect(await lookUp('3017620422003', r(503))).toEqual({ why: 'busy' }); });
+});
+describe('searching packaged foods', () => {
+  const hit = (name: string, kcal: number | string | null = 60, more: Record<string, unknown> = {}) => ({ code: '5400119538442', product_name: name, brands: ['xx:la-boulangere'], serving_quantity: 45, nutriments: kcal === null ? {} : { 'energy-kcal_100g': kcal, proteins_100g: 11, sodium_100g: 0.08 }, _score: 10, ...more });
+  const says = (b: unknown, status = 200) => { const asked: string[] = []; return { asked, get: (async (u: string) => { asked.push(u); return new Response(JSON.stringify(b), { status }); }) as unknown as typeof fetch }; };
+  it('sends plain words only', () => { expect(askable('  Skyr "nature" AND (brand:arla) ~2 \\ */ 0% ')).toBe('skyr nature and brand arla 2 0%'); expect(askable('Crème fraîche')).toBe('crème fraîche'); expect(askable("m&m's")).toBe("m m's"); expect(askable('😀 *')).toBe(''); expect(askable('a'.repeat(300))).toHaveLength(80); });
+  it('reads names, brands, servings and amounts', () => { const [f] = readHits({ hits: [hit('Pain au chocolat')] }); expect(f.name).toBe('Pain au chocolat, La Boulangere'); expect(f.por).toEqual([['1 serving', 45]]); expect(f.code).toBe('5400119538442'); expect(of(unpackN(f.n), 'sodium')).toBeCloseTo(80, 0); expect(readHits({ hits: [hit('Skyr', 60, { brands: ['xx:Arla'], code: 'x' })] })[0]).toMatchObject({ name: 'Skyr, Arla' }); expect(readHits({ hits: [hit('Skyr Arla', 60, { brands: ['xx:arla'] })] })[0].name).toBe('Skyr Arla'); });
+  it('drops junk and doubles, and puts what many people scan first', () => {
+    expect(readHits({ hits: [hit('A', null), hit('B', 'x'), hit(''), null, 7, { product_name: 'C' }, hit('D', 1555)] })).toEqual([]); for (const x of [null, {}, { hits: 'x' }, 'x']) expect(readHits(x)).toEqual([]);
+    expect(readHits({ hits: [hit('Skyr'), hit('SKYR', 60.4, { code: '3017620422003' }), hit('Skyr nature', 57, { _score: 9.5, unique_scans_n: 1075 })] }).map(f => f.name)).toEqual(['Skyr nature, La Boulangere', 'Skyr, La Boulangere']);
+  });
+  it('asks once per word, at most nine times a minute, and tells what went wrong', async () => {
+    const a = says({ hits: [hit('Skyr')] }), t = 1e12; const r = await searchFoods('Skyr!', 'fr', a.get, t); expect('foods' in r && r.foods).toHaveLength(1); expect(a.asked[0]).toContain('q=skyr&langs=fr&langs=en&page_size=50'); await searchFoods('skyr', 'fr', a.get, t); expect(a.asked).toHaveLength(1); expect(await searchFoods('?!', 'en', a.get, t)).toEqual({ foods: [] }); expect(a.asked).toHaveLength(1);
+    expect(await searchFoods('busy one', 'en', says({}, 503).get, t)).toEqual({ why: 'busy' }); expect(await searchFoods('no net', 'xx1', (async () => { throw new TypeError('x'); }) as unknown as typeof fetch, t)).toEqual({ why: 'offline' });
+    for (let i = 0; i < 6; i++) await searchFoods(`word ${i}`, 'en', a.get, t); expect(await searchFoods('one more', 'en', a.get, t + 59e3)).toEqual({ why: 'wait' }); expect('foods' in (await searchFoods('one more', 'en', a.get, t + 61e3))).toBe(true);
+  });
 });
 describe('sleep', () => {
   const night = (ago: number, h = 8, start = 23) => { const d = new Date(NOW - ago * D); d.setHours(start, 0, 0, 0); d.setDate(d.getDate() - 1); return { id: `${ago}`, at: d.getTime(), up: d.getTime() + h * H }; };

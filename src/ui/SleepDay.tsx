@@ -5,11 +5,13 @@ import { parseClock } from '../lib/clock';
 import { goodNight } from '../lib/growth';
 import { drift, hm, hours, LONGEST, perDay, time, wrongNight, type Night } from '../lib/sleep';
 import { set, uid, useStore } from '../lib/store';
+import { when } from '../lib/when';
 import { Bars } from './Bars';
-import { Btn, Card, DayPick, IconBtn, Input, Line, Row, Sheet, T } from './kit';
+import { Btn, Card, DayPick, IconBtn, Input, Line, Row, T, Two } from './kit';
+import { Sheet } from './Sheet';
 import { useNow } from './useNow';
 
-const date = (at: number) => new Date(at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const date = (at: number) => when(at, 'week');
 type Draft = { id?: string; at: number; up: number };
 export function SleepDay() {
   const { sleeps, bed, aims } = useStore('sleeps', 'bed', 'aims'), now = useNow(30000), [edit, setEdit] = useState<Draft | null>(null), [msg, setMsg] = useState(''), [n, setN] = useState(14);
@@ -21,6 +23,7 @@ export function SleepDay() {
     setMsg(''); set(d => ({ bed: null, sleeps: [...d.sleeps, { id: uid(), at: bed, up: t }] }));
   };
   return <>
+    <Two left={<>
     <Card style={{ gap: 12 }}>
       <View><T k="big">{bed ? hm(Math.max(0, now - bed) / 3600000) : today !== null ? hm(today) : 'No sleep logged'}</T><T k="mute">{bed ? `since ${time(bed)}` : today !== null ? 'last night' : 'Tap below when you go to bed.'}</T></View>
       {bed ? <><Btn icon="sunny-outline" label="I'm up" onPress={up} /><Btn kind="text" label="Cancel" say="Cancel this night" onPress={() => set({ bed: null })} /></> : <Btn icon="moon-outline" label="Going to bed" onPress={() => { setMsg(''); set({ bed: Date.now() }); }} />}
@@ -28,10 +31,12 @@ export function SleepDay() {
     </Card>
     {!!list.length && <Card style={{ gap: 12 }}><T k="h2">{avg === null ? 'Last 14 days' : `${hm(avg)} a night this week`}</T><Bars values={days} aim={aims.sleep} say={`Hours of sleep for 14 days: ${days.map(d => (d === null ? 'none' : Math.round(d * 10) / 10)).join(', ')}`} /><T k="mute">{`${good} of 14 nights near your target.${move === null ? '' : move < 10 ? ' Your bedtime hardly moves.' : ` Your bedtime moves about ${move} minutes.`}`}</T></Card>}
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}><View style={{ flex: 1 }}><T k="med">Target</T></View><IconBtn name="remove" label="Less sleep" disabled={aims.sleep <= 5} onPress={() => set(d => ({ aims: changeAims(d.aims, { sleep: d.aims.sleep - 0.25 }, Date.now()) }))} /><T k="num">{hm(aims.sleep)}</T><IconBtn name="add" label="More sleep" disabled={aims.sleep >= 12} onPress={() => set(d => ({ aims: changeAims(d.aims, { sleep: d.aims.sleep + 0.25 }, Date.now()) }))} /></View>
+    </>} right={<>
     {!!list.length && <Card style={{ paddingVertical: 4 }}>{[...list].reverse().slice(0, n).map((x, i) => <View key={x.id}>{i > 0 && <Line />}<Row title={hm(hours(x))} sub={`${date(x.up)}, ${time(x.at)} to ${time(x.up)}`} right={<IconBtn name="create-outline" label={`Change ${date(x.up)}`} onPress={() => setEdit(x)} />} /></View>)}</Card>}
     {list.length > n && <Btn kind="line" label="Show older" onPress={() => setN(n + 60)} />}
     <Btn kind="line" icon="add" label="Add a night by hand" onPress={() => { const d = new Date(); d.setHours(7, 0, 0, 0); if (d.getTime() > Date.now()) d.setDate(d.getDate() - 1); setEdit({ at: d.getTime() - aims.sleep * 3600000, up: d.getTime() }); }} />
-    <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Change this night' : 'Add a night'}>{edit && <Edit key={edit.id ?? 'new'} was={edit} list={sleeps} onDone={() => { if (!edit.id && bed === edit.at) set({ bed: null }); setEdit(null); }} />}</Sheet>
+    </>} />
+    <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Change this night' : 'Add a night'} fit>{edit && <Edit key={edit.id ?? 'new'} was={edit} list={sleeps} onDone={() => { if (!edit.id && bed === edit.at) set({ bed: null }); setEdit(null); }} />}</Sheet>
   </>;
 }
 const hhmm = (at: number) => { const d = new Date(at); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };

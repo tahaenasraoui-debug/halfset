@@ -22,7 +22,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.halfset.log",
-      "versionCode": 9,
+      "versionCode": 10,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"
@@ -48,7 +48,7 @@
       "expo-status-bar",
       "expo-asset",
       "expo-sqlite",
-      "expo-font",
+      ["expo-font", { "android": { "fonts": ["./node_modules/@expo-google-fonts/barlow/400Regular/Barlow_400Regular.ttf", "./node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf", "./node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf", "./node_modules/@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf", "./node_modules/@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.ttf"] } }],
       "expo-sharing",
       [
         "expo-image-picker",
@@ -58,7 +58,7 @@
           "microphonePermission": false
         }
       ],
-      "expo-splash-screen",
+      ["expo-splash-screen", { "backgroundColor": "#E7EBEA", "image": "./assets/splash-icon.png", "imageWidth": 180, "dark": { "backgroundColor": "#0F1314", "image": "./assets/splash-icon-dark.png" } }],
       [
         "expo-secure-store",
         {

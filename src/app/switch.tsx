@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SPLITS, SPLIT_BY_ID, type Split } from '../data/splits';
-import { baseSets, compare, fit, isRest, MARGIN, weeklySets } from '../lib/plan';
+import { baseSets, compare, fit, MARGIN, weeklySets } from '../lib/plan';
 import { planFor, replacePlan } from '../lib/session';
 import { useStore } from '../lib/store';
-import { fmt, getEx } from '../lib/volume';
-import { Btn, Card, Chip, Icon, IconBtn, Line, Screen, T } from '../ui/kit';
-import { BodyPair, heatOf } from '../ui/Muscles';
+import { fmt } from '../lib/volume';
+import { DayList } from '../ui/DayList';
+import { Btn, Card, Chip, Icon, IconBtn, Line, Nums, Screen, T } from '../ui/kit';
 import { useTheme } from '../ui/theme';
 import { often, perWeek, Week } from '../ui/Week';
 
@@ -38,7 +38,7 @@ export default function Switch() {
     return (
       <Screen title="Splits" back>
         <View style={{ gap: 8 }}>
-          <T k="mute">Days a week</T><View style={{ flexDirection: 'row', gap: 6 }}>{DAYS.map(d => <Pressable key={d} accessibilityRole="button" accessibilityLabel={`${d} days a week`} aria-selected={n === d} onPress={() => setN(n === d ? null : d)} style={{ flex: 1, height: 46, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: n === d ? t.ink : t.edge, backgroundColor: n === d ? t.ink : t.card }}><T k="num" c={n === d ? t.onInk : t.ink}>{d}</T></Pressable>)}</View>
+          <T k="mute">Days a week</T><Nums values={DAYS} value={n} say="days a week" onChange={d => setN(n === d ? null : d)} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>{KINDS.map(([name], i) => <Chip key={name} label={name} on={kind === i} onPress={() => setKind(kind === i ? null : i)} />)}</ScrollView>
         </View>
         {all && <View style={{ gap: 8 }}>{mine.map(s => <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><SplitRow s={s} on={s.id === plan?.splitId} pick={setId} /></View><IconBtn name="create-outline" label={`Edit ${s.name}`} onPress={() => router.push(`/builder?id=${s.id}`)} /></View>)}<Btn kind="line" icon="add" label="Build your own" onPress={() => router.push('/builder')} /></View>}
@@ -56,7 +56,7 @@ export default function Switch() {
       {!!split.note && <T>{split.note}</T>}{made?.mine && !made.now && <T k="med">This is your version from last time.</T>}
       <View style={{ gap: 8 }}><Week days={split.days} /><T k="mute">{`${Math.round(perWeek(split) * 10) / 10} a week, ${often(split)}`}</T></View>
       {next && <>
-        <Card style={{ paddingVertical: 6 }}>{next.days.map((d, i) => ({ d, i })).filter(x => !isRest(x.d)).map(({ d, i }, k) => <View key={i}>{k > 0 && <Line />}<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}><BodyPair heat={heatOf(d.items, lib)} height={92} /><View style={{ flex: 1 }}><T k="h2">{d.name}</T><T k="mute">{`${d.items.length} lifts, ${d.items.reduce((a, x) => a + x.sets, 0)} sets`}</T><T k="mute" lines={2}>{d.items.map(x => getEx(x.ex, lib)?.name).filter(Boolean).join(', ')}</T></View></View></View>)}</Card>
+        <DayList days={next.days} lib={lib} />
         <Card style={{ gap: 4 }}>
           <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T k="h2">Weekly sets</T>{has && <T k="mute">{big ? `Biggest change: ${big.name.toLowerCase()}, ${fmt(big.before)} to ${fmt(big.after)}` : 'No change'}</T>}</View><Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={t.mute} /></Pressable>
           {!!big && has && Math.abs(big.diff) > MARGIN && <T k="mute" c={t.hot}>This rotation is too tight to fit all of your sets.</T>}{!!lost && <T k="mute" c={t.hot}>{`${lost} ${lost === 1 ? 'lift has' : 'lifts have'} no matching day, so ${lost === 1 ? 'it was' : 'they were'} placed where there is room.`}</T>}

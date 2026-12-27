@@ -1,0 +1,17 @@
+{
+  "name": "Halfset",
+  "short_name": "Halfset",
+  "description": "Change your split, keep your volume. A free training app that works offline.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#E7EBEA",
+  "theme_color": "#E7EBEA",
+  "categories": ["fitness", "health", "sports"],
+  "icons": [
+    { "src": "icons/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

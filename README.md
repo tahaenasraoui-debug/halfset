@@ -3,7 +3,7 @@
 <img src="docs/banner.png" alt="Halfset. Six muscle figures in a row, each in a different pose and bigger than the last: cat, dog, seal, black bear, brown bear and polar bear." width="100%">
 
 **One log for lifting, calisthenics, running, food and sleep.**<br>
-Free. No ads. No account. Works offline. For Android and iPhone.
+Free. No ads. No account. Works offline. On Android and in your browser.
 
 [What it does](#what-it-does) · [The animals](#from-cat-to-polar-bear) · [Trailer](#trailer) · [Run it](#run-it) · [Credits](#credits)
 
@@ -36,25 +36,37 @@ The percentage is the average of everything you use:
 
 Parts you switch off don't count against you. One huge session won't grow a muscle, and a week off won't take your animal away.
 
+<img src="docs/screens-3.png" alt="Four screens: the polar bear flexing on the stats page, his lungs, his brain and his green bandana" width="100%">
+
 ## What it does
 
-<img src="docs/screens-1.png" alt="Four screens: the stats page, logging a workout, the skill tree and the food day" width="100%">
+### Lifting
 
-**Lifting.** One tap per set. A pulldown is one set for your lats and half a set for your biceps, and the weekly count shows it. There are 375 exercises, including the ones other apps forget, such as Kelso shrugs and supinations.
+<img src="docs/screens-1.png" alt="Four screens: logging a workout, weekly volume, the program maker and a program read from a screenshot" width="100%">
+
+**One tap per set.** A pulldown is one set for your lats and half a set for your biceps, and the weekly count shows it. There are 375 exercises, Kelso shrugs and supinations included.
 
 **Same volume, different split.** Switch between 48 splits, or make your own, and every muscle keeps its weekly sets to within one set.
 
-**Calisthenics.** Skill trees for pull, push, core and legs, or your own path.
-
-**Running.** GPS with the screen locked, pace, splits and a street map. Save the map of an area and it works without a signal.
-
-**Food.** 7,448 foods stored on the phone with their macros, vitamins and minerals, plus a barcode scanner.
-
-**Sleep.** Enter when you went to bed and when you got up. You see your average against your target.
+**A program made for you.** Say what you train with, how many days, how long, and which muscles come first. You see the whole week before you take it. After a month of steady training, Halfset tells you which muscle could use more sets or fewer, and shows the reason from your own log.
 
 **Moving in from another app.** Import your history, or take a screenshot of your old program. It is read on your phone, not on a server.
 
-<img src="docs/screens-2.png" alt="Four more screens: the lungs, a finished run, weekly volume and sleep" width="100%">
+### Everything else
+
+<img src="docs/screens-2.png" alt="Four more screens: recording a run on the map, the finished run, the skill tree and the food day" width="100%">
+
+**Running.** GPS with the screen locked, spoken splits, and a map drawn for runners: paths, dirt trails, water taps and toilets stand out, roads for cars stay quiet. Save an area and it works without a signal. Follow a route from Strava, Garmin or Komoot, or race one of your own runs.
+
+**Calisthenics.** Skill trees for pull, push, core and legs, or your own path.
+
+**Food.** 7,448 foods stored on the phone with their macros, vitamins and minerals. Packaged ones come in by barcode or by name.
+
+**Sleep.** Enter when you went to bed and when you got up. You see your average against your target.
+
+**Backups.** The phone app copies your log about once a day and keeps the last five copies. On Android it can also put them in a folder you pick.
+
+**In the browser.** It opens without a connection after your first visit, and you can put it on your home screen.
 
 ## Trailer
 
@@ -85,7 +97,7 @@ That is enough to try it in a browser. The phone builds, the optional sync serve
 | Folder | What is in it |
 |---|---|
 | `src/data` | Exercises, muscles, splits, skill trees, foods |
-| `src/lib` | Volume maths, split switching, runs, food, sleep, growth, sync |
+| `src/lib` | Volume maths, split switching, the program maker, maps, runs, food, sleep, growth, copies, sync |
 | `src/app`, `src/ui` | Screens and the 3D body. `rig.ts` has his joints, `moves.ts` his dances |
 | `server` | Optional accounts and encrypted sync: one process, one SQLite file, no packages |
 | `site` | The website, without a framework or trackers |
@@ -99,13 +111,13 @@ Expo, React Native, TypeScript and three.js.
 <summary><b>What still needs a real phone</b></summary>
 <br>
 
-GPS outdoors, recording with the screen locked, offline maps, the barcode camera and the speed of the 3D body have not been confirmed on a phone yet. Nothing has been tried on an iPhone.
+Outdoor GPS, recording with the screen locked, the street map and saved areas, spoken splits, the barcode camera, daily copies and the speed of the 3D body have not been confirmed on a phone yet. There is no iPhone app so far. An iPhone can use the browser version, but that has only been tested in Chrome on a computer.
 
 </details>
 
 ## Private by default
 
-Your log stays on your phone. Two things ask the internet, and only when you use them: a scanned barcode is looked up at Open Food Facts, and the street map comes from OpenFreeMap. There are no trackers and no ads. An account is optional, only for using two phones, and what it saves is encrypted on the server.
+Your log stays on your phone. Two things ask the internet, and only when you use them: packaged foods are looked up at Open Food Facts, by barcode or by name, and the street map comes from OpenFreeMap. There are no trackers and no ads. An account is optional, only for using two phones, and what it saves is encrypted on the server.
 
 ## Credits
 

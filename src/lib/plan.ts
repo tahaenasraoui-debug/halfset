@@ -142,7 +142,7 @@ function build(targets: SetsByEx, split: Pick<Split, 'id' | 'name' | 'days' | 'n
 }
 
 export type Dose = 'low' | 'mid' | 'high';
-const DOSE: Record<Dose, number> = { low: 0.6, mid: 1, high: 1.35 };
+export const DOSE: Record<Dose, number> = { low: 0.6, mid: 1, high: 1.35 };
 /** A starter's weekly sets for someone who wants fewer hard sets, or more. No lift drops under 2 a week. */
 export const starterSets = (starterId: string, dose: Dose = 'mid'): SetsByEx => Object.fromEntries((STARTERS.find(x => x.id === starterId) ?? STARTERS[0]).lifts.map(([ex, n]) => [ex, dose === 'mid' ? n : Math.max(2, Math.round(n * DOSE[dose]))]));
 export function starterPlan(starterId: string, splitId: string, dose: Dose = 'mid'): Plan {

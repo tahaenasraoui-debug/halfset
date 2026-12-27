@@ -1,6 +1,8 @@
 # Halfset spec
 
-A lifting log for people who already know how to train. It counts weekly volume properly (a pulldown is half a biceps set), and it moves that volume to a different split without changing it.
+One log for lifting, calisthenics, running, food and sleep, that works without a connection. It counts weekly volume properly (a pulldown is half a biceps set), and it moves that volume to a different split without changing it.
+
+The first two parts below were decided before anything was built. Where a decision changed later, the row says so. What testing changed is in [GRILL.md](GRILL.md).
 
 ## Ten grill rounds
 
@@ -42,7 +44,7 @@ Asked and answered before building the second round of features.
 | 22 | Drop sets and other intensifiers? | Three: drop set, rest-pause, stretched partials. Each is part of the set before it, so it adds 0 to volume. Counting it as 1 would inflate the one number the app is about. More types would turn a tap into a menu. |
 | 23 | RPE or RIR? | Still no. The effort finding is that closer to failure grows more muscle. A form on every set does not change that. |
 | 24 | Rest timer? | A clock, plus an optional buzz at 1 to 5 minutes. Off by default. The studies found a small benefit past 60 seconds and little past 90. |
-| 25 | Does the buzz work with the phone locked? | No. That needs notification permission. The screen stays on during a workout instead, and the setting says so. |
+| 25 | Does the buzz work with the phone locked? | Yes, since round 6 of testing. It is a phone notification, and the app asks for permission when you turn it on. |
 | 26 | Plate maths? | Shown for barbell lifts only, per side, for the weight in the next open set. |
 | 27 | Warm-ups? | One button adds up to three ramp sets, marked W, counting 0. |
 | 28 | Records? | Named on the summary after a workout, once. No confetti, no badges. |
@@ -53,7 +55,7 @@ Asked and answered before building the second round of features.
 | 33 | Deload? | Optional lighter week: half the sets for one rotation. Not automatic. A full week off showed no growth benefit, so the app does not push it. |
 | 34 | What does the per-session note say? | Past about 11 sets for a muscle in one session, extra ones seem to add little. A note, never a block. |
 | 35 | Do studies belong in the app? | On one screen, in plain words with links. Not sprinkled over the logger. |
-| 36 | Name TNF or Elijah Mundy? | No. Their public ideas (few hard sets, high frequency, front and back days) shape the splits. Their names would imply they back the app. |
+| 36 | Name the creators whose ideas shaped the splits? | No. The ideas are public: few hard sets, high frequency, front and back days. Names would imply that someone backs the app. |
 | 37 | What about running? | Kept apart. The combined evidence shows no loss of size or strength from adding it, so no warning is shown. |
 | 38 | Why have an account at all? | A lost phone is the only reason. It is optional and everything works without it. |
 | 39 | What does the server know? | Email, password hash, encrypted training data, and which devices are signed in. No analytics. |
@@ -77,11 +79,23 @@ Asked and answered before building the second round of features.
 | 57 | Who pays for the server? | The user of this repo. It is one small process with one file database. It is not deployed from here. |
 | 58 | What would make a lawyer nervous? | Health-like data. Privacy text names what is kept, why, and how long. A lawyer still has to read it before launch. |
 | 59 | What is still faked? | Nothing. Tips show only where a real link exists. |
-| 60 | What is not proven? | Real phones. Everything here is tested in Chrome and by unit tests, and the native code only compiles its JavaScript. |
+| 60 | What is not proven? | Most of it on real phones. An Android phone has confirmed the install, the Volume tab and the screenshot import. The rest is tested in Chrome and by unit tests. |
+
+## What came after
+
+| Question | Decision |
+|---|---|
+| Does the app suggest anything? | Yes, one thing at a time, from the person's own log and with the reason: a lighter week, or a few sets more or less for a muscle. It waits for a month of steady training, changes nothing without a yes, and can be undone. |
+| Does it write a program? | Yes, on request. It asks for equipment, days, time, sets, muscles that come first and muscles to leave out, and shows the week before it is accepted. |
+| What if food tracking hurts someone? | Eating less never earns anything. Only days near your own target count, days under 1,200 kcal do not, and lower targets are refused. |
+| Medals, streaks, levels? | None. Your training is an animal, from cat to polar bear. A bad week takes nothing away but the glow. |
+| What asks the internet? | The street map, a barcode, a search for packaged foods, and an account if you make one. Each of them only when it is used. |
+| How does an iPhone get it today? | Through the browser version, which can go on the home screen and opens without a connection. An iPhone app needs a paid Apple developer account. |
 
 ## Not in version 1
 
-- GPS run tracking. Runs are timed or typed in.
-- Animated exercise demos. The anatomy model has no skeleton rig, so the 3D man shows which muscles work, with written cues.
-- Alerts while the phone is locked.
+- Animated exercise demos. The 3D man has joints and dances, but he does not act out each lift. He shows which muscles work, next to written cues.
+- Offline maps in the browser version. The phone app has them.
+- How close each set was to failure. It would add a tap to every set.
+- Hills in 3D. The phone map library cannot draw them.
 - Following other people, feeds, comments.

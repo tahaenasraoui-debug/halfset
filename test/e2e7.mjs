@@ -1,8 +1,8 @@
 // What four testers found, walked again. node test/e2e7.mjs <web export folder> <screenshot folder>
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs'; import { YEAR } from './year.mjs';
 const [dir, out] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const srv = await serve(dir, 8127), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = []; let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
-const U = 'http://localhost:8127', seen = l => l.filter({ visible: true }).last(), wait = p => p.waitForTimeout(560);
+const srv = await serve(dir), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), errs = []; let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
+const U = srv.at, seen = l => l.filter({ visible: true }).last(), wait = p => p.waitForTimeout(560);
 const page = async (o = {}) => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...o }), p = await c.newPage(); p.setDefaultTimeout(15000); p.on('pageerror', e => errs.push(e.message)); return p; };
 const btn = async (p, n) => { await wait(p); await seen(p.getByRole('button', { name: n, exact: typeof n === 'string' })).click(); }, tab = async (p, n) => { await wait(p); await seen(p.getByRole('tab', { name: n })).click(); await wait(p); }, shot = (p, n) => p.screenshot({ path: `${out}/${n}.png` }), st = (p, k = 'state') => p.evaluate(k => JSON.parse(localStorage[`halfset:${k}`] ?? '[]'), k), text = p => p.locator('body').innerText();
 const part = (name, f) => f().catch(e => ok(false, `${name}: ${String(e).slice(0, 400)}`));
@@ -24,7 +24,7 @@ const split = async () => {
 const run = async () => {
   const p = await page({ permissions: ['geolocation'], geolocation: { latitude: 48.85, longitude: 2.35, accuracy: 5 } }); await p.goto(`${U}/run`); await btn(p, 'Start run'); await seen(p.getByRole('button', { name: 'Pause' })).waitFor(); await wait(p);
   await btn(p, /^Back to the app/); await p.goto(`${U}/settings`); await btn(p, 'Running'); await wait(p); ok(/A run is being recorded/.test(await text(p)) && !((await st(p)).hide ?? []).includes('run'), 'running cannot be hidden during a run'); await shot(p, '3-hide');
-  const q = await page(); await q.goto(`${U}/cardio`); await wait(q); await seen(q.getByLabel('Distance in km', { exact: true })).fill('10'); await seen(q.getByLabel('Time', { exact: true })).fill('1:30'); await wait(q); ok(await seen(q.getByRole('button', { name: 'Save run' })).isDisabled(), 'an impossible pace is not saved'); await btn(q, 'Use 1:30:00 instead'); await btn(q, 'Save run'); await wait(q); ok((await st(q, 'runs'))[0]?.sec === 5400, 'and the likely time is one tap');
+  const q = await page(); await q.goto(`${U}/cardio`); await wait(q); await btn(q, 'Add by hand'); await seen(q.getByLabel('Distance in km', { exact: true })).fill('10'); await seen(q.getByLabel('Time', { exact: true })).fill('1:30'); await wait(q); ok(await seen(q.getByRole('button', { name: 'Save run' })).isDisabled(), 'an impossible pace is not saved'); await btn(q, 'Use 1:30:00 instead'); await btn(q, 'Save run'); await wait(q); ok((await st(q, 'runs'))[0]?.sec === 5400, 'and the likely time is one tap');
 };
 const lost = async () => {
   // GPS that works for a moment and is then taken away

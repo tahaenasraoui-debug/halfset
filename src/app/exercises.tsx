@@ -7,20 +7,20 @@ import type { GroupId } from '../data/muscles';
 import { PATTERNS, type PatternId } from '../data/patterns';
 import { cleanText, working, type Session } from '../lib/log';
 import { set, useStore, uid } from '../lib/store';
-import { Btn, Card, Chip, Icon, IconBtn, Input, Line, NotSaved, Sheet, T, Tabs } from '../ui/kit';
+import { Btn, Card, Chip, Head, Icon, IconBtn, Input, Line, NotSaved, T, Tabs, useWide } from '../ui/kit';
 import { ExRow, GroupChips, ROWS, useSearch } from '../ui/Picker';
+import { Sheet } from '../ui/Sheet';
 import { useTheme } from '../ui/theme';
 
 export { ErrorBoundary } from '../ui/Crash';
-const show = (id: string) => router.push(`/exercise/${id}`), row = ({ item }: { item: Exercise }) => <ExRow e={item} onPick={show} />;
+const show = (id: string) => router.push(`/exercise/${id}`), row = ({ item }: { item: Exercise }) => <View style={{ flex: 1, minWidth: 0 }}><ExRow e={item} onPick={show} /></View>;
 export default function Exercises() {
-  const t = useTheme(), i = useSafeAreaInsets(); const [tab, setTab] = useState<'all' | 'skills'>('all'), [q, setQ] = useState(''), [g, setG] = useState<GroupId | null>(null), [make, setMake] = useState(false);
+  const t = useTheme(), i = useSafeAreaInsets(), wide = useWide(), most = wide ? 1080 : 620; const [tab, setTab] = useState<'all' | 'skills'>('all'), [q, setQ] = useState(''), [g, setG] = useState<GroupId | null>(null), [make, setMake] = useState(false);
   const list = useSearch(q, g);
-  const head = <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}><View style={{ flex: 1 }}><T k="h1">Exercises</T></View><IconBtn name="add" label="Create exercise" onPress={() => setMake(true)} /></View>;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: i.top + 10 }}>
-      <View style={{ width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 16, gap: 8, paddingBottom: 6 }}>{head}<Tabs value={tab} onChange={setTab} options={[['all', 'All lifts'], ['skills', 'Skill ladders']]} />{tab === 'all' && <><Input label="Search exercises" value={q} onChange={setQ} placeholder="Search by any name" /><GroupChips value={g} onChange={setG} /></>}</View>
-      {tab === 'all' ? <FlatList data={list} keyExtractor={e => e.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" {...ROWS} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, width: '100%', maxWidth: 620, alignSelf: 'center' }} ItemSeparatorComponent={Line}
+      <View style={{ width: '100%', maxWidth: most, alignSelf: 'center', paddingHorizontal: 16, gap: 8, paddingBottom: 6 }}><Head title="Exercises" back right={<IconBtn name="add" label="Create exercise" onPress={() => setMake(true)} />} /><Tabs value={tab} onChange={setTab} options={[['all', 'All lifts'], ['skills', 'Skill ladders']]} />{tab === 'all' && <><Input label="Search exercises" value={q} onChange={setQ} placeholder="Search by any name" /><GroupChips value={g} onChange={setG} /></>}</View>
+      {tab === 'all' ? <FlatList key={wide ? 'two' : 'one'} numColumns={wide ? 2 : 1} columnWrapperStyle={wide ? { gap: 24 } : undefined} data={list} keyExtractor={e => e.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" {...ROWS} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, width: '100%', maxWidth: most, alignSelf: 'center' }} ItemSeparatorComponent={Line}
         ListEmptyComponent={<View style={{ gap: 12, paddingVertical: 24 }}><T>{`Nothing called "${q}".`}</T><Btn kind="line" icon="add" label="Create it" onPress={() => setMake(true)} /></View>} renderItem={row} /> : <Skills />}
       <NotSaved />
       <Create open={make} start={q} onClose={() => setMake(false)} />
@@ -45,7 +45,7 @@ function Create({ open, onClose, start }: { open: boolean; onClose: () => void; 
   const { lib } = useStore('lib'); const [name, setName] = useState(''), [p, setP] = useState<PatternId | null>(null), [e, setE] = useState<Equip>('Machine'), [k, setK] = useState<Kind>('load');
   const n = cleanText(name || start, 60).trim(), same = (x: string) => x.trim().toLowerCase() === n.toLowerCase(), dup = !!EX_BY_ID[slug(n)] || Object.values(lib.custom).some(x => same(x.name));
   const save = () => { if (!p || !n || dup) return; const s0 = `my-${slug(n)}`, id = slug(n) && !lib.custom[s0] ? s0 : `my-${uid()}`, x = PATTERNS[p]; const credits = Object.fromEntries([...x.half.map(m => [m, 0.5]), ...x.one.map(m => [m, 1])]); const ok = set(d => ({ lib: { ...d.lib, custom: { ...d.lib.custom, [id]: { id, name: n, pattern: p, equip: e, kind: k, cue: '', aka: [], credits, custom: true } } } })); if (!ok) return; setName(''); setP(null); onClose(); router.push(`/exercise/${id}`); };
-  return <Sheet open={open} onClose={onClose} title="Create exercise"><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
+  return <Sheet open={open} onClose={onClose} title="Create exercise" fit><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 12, paddingBottom: 24 }}>
     <Input label="Exercise name" value={name || start} onChange={setName} placeholder="Name" />{dup && !!n && <T k="mute">You already have an exercise with that name.</T>}
     <T k="h2">What does it do?</T><T k="mute">This sets which muscles it counts for. You can fine-tune them after.</T>
     {KINDS_OF.map(([title, ids]) => <View key={title} style={{ gap: 6 }}><T k="med">{title}</T><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{ids.map(x => <Chip key={x} label={PATTERNS[x].name} on={p === x} onPress={() => setP(x)} />)}</View></View>)}

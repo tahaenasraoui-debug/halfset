@@ -8,7 +8,7 @@ export function clearCopies() {
 export async function saveText(name: string, text: string, mime: string) {
   const f = new File(Paths.cache, name);
   if (f.exists) f.delete();
-  f.create(); f.write(text);
+  f.create(); await f.write(text);
   await Sharing.shareAsync(f.uri, { mimeType: mime });
 }
 /** Returns what to tell the user, if anything. */

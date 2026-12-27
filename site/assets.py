@@ -4,7 +4,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image
 root = pathlib.Path(__file__).resolve().parent.parent; m = root / 'site/media'; out = pathlib.Path(sys.argv[1])
 for d in ('img', 'fonts', 'video'): (out / d).mkdir(parents=True, exist_ok=True)
-for name, src in dict(switch='a2', volume='c0', workout='b1', kelso='d-kelso-shrug', runs='e1', you='you', lungs='lungs', band='bandana', skills='skills', food='food', sleep='sleep').items() | {('import', 'f2')}:
+for name, src in dict(switch='a2', volume='c0', workout='b1', kelso='d-kelso-shrug', runs='e1', live='live', make='make', week='week', you='you', lungs='lungs', band='bandana', skills='skills', food='food', sleep='sleep').items() | {('import', 'f2')}:
     im = Image.open(m / f'{src}.png').convert('RGB'); im.save(out / f'img/{name}.png', optimize=True); im.resize((780, 1688), Image.LANCZOS).save(out / f'img/{name}.webp', quality=84)
 Image.open(m / 'b2.png').convert('RGB').crop((0, 0, 975, 1590)).save(out / 'img/log.webp', quality=86)
 Image.open(m / 'd-lat-pulldown.png').convert('RGB').crop((0, 0, 975, 1760)).save(out / 'img/pulldown.webp', quality=86)

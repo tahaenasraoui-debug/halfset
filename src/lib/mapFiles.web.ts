@@ -1,5 +1,5 @@
 import type { Area } from './offmap';
-/* The browser version has no street map, so there is nothing to save. */
+/* A browser clears what a page stores when it wants to, so saving maps is left to the phone apps. */
 export const canSave = false;
 export interface Job { id: string; part: number; bytes: number }
 const none: Area[] = [];
@@ -10,5 +10,5 @@ export const saveArea = async (_: Area): Promise<string | null> => null;
 export const stopSaving = () => {};
 export const dropArea = (_: string) => {};
 export const dropMaps = () => {};
-export const savedStyle = (_: { lat: number; lon: number }[], _d: boolean): object | null => null;
+export const savedStyle = (_: { lat: number; lon: number }[], _d: boolean): string | null => null;
 export const whereAmI = async (_: boolean): Promise<{ lat: number; lon: number } | null> => null;

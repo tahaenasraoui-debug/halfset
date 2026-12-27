@@ -1,14 +1,16 @@
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { NUTRIENTS, N_AT } from '../data/nutrients';
-import { cleanCode, goodCode, lookUp } from '../lib/barcode';
+import { askable, cleanCode, goodCode, lookUp, searchFoods } from '../lib/barcode';
 import { find, kcalOf, of, pack, portion, recents, scale, toFood, unpackN, type Amounts, type Book, type Eat, type Food } from '../lib/food';
 import { loadBook } from '../lib/foodDb';
+import { NO_ROOM } from '../lib/here';
 import { cleanNum, cleanText, tidyNum } from '../lib/log';
 import { get, set, uid, useStore } from '../lib/store';
-import { Btn, Chip, Icon, Input, Line, Sheet, T } from './kit';
+import { Btn, Chip, Icon, Input, Line, T } from './kit';
 import { ROWS } from './Picker';
 import { canScan, Scan } from './Scan';
+import { Sheet } from './Sheet';
 import { useTheme } from './theme';
 
 type View_ = { v: 'find' } | { v: 'amount'; food: Food; edit?: Eat } | { v: 'quick' } | { v: 'scan' } | { v: 'own'; code?: string; why?: string };
@@ -16,13 +18,29 @@ const short = (f: Food) => { const a = unpackN(f.n), g = f.por[0]?.[1] ?? 100, x
 /** The food an entry came from. When that is gone, the entry itself is enough to change its weight. */
 export const foodOf = (e: Eat, foods: Food[], book: Book | null): Food => foods.find(f => f.id === e.ref) ?? (e.ref && book?.by.get(e.ref) ? toFood(book.by.get(e.ref)!) : { id: e.ref ?? '', name: e.name, n: pack(scale(unpackN(e.n), e.g ? 100 / e.g : 1)), por: [], at: e.at });
 export function AddFood({ open, at, edit, scan, onClose }: { open: boolean; /** The moment it is logged for. */ at: () => number; edit?: Eat | null; scan?: boolean; onClose: () => void }) {
-  return <Sheet open={open} onClose={onClose} title={edit ? 'Change amount' : 'Add food'}>{open && <Body key={edit?.id ?? 'new'} at={at} edit={edit ?? null} scan={!!scan} onClose={onClose} />}</Sheet>;
+  return <Sheet open={open} onClose={onClose} title={edit ? 'Change amount' : 'Add food'} fit={!!edit}>{open && <Body key={edit?.id ?? 'new'} at={at} edit={edit ?? null} scan={!!scan} onClose={onClose} />}</Sheet>;
+}
+type Net = Omit<Food, 'id' | 'at'>;
+const FULL = `Not saved. ${NO_ROOM}`, WHY = { offline: 'Searching online needs a connection.', busy: 'Open Food Facts is busy. Try again in a minute.', wait: 'That was a lot of searches. Try again in a minute.' }, LANG = () => { try { return Intl.DateTimeFormat().resolvedOptions().locale.slice(0, 2).toLowerCase(); } catch { return 'en'; } };
+const FoodRow = ({ name, sub, onPress }: { name: string; sub: string; onPress: () => void }) => { const t = useTheme(); return <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${sub}`} onPress={onPress} style={({ pressed }) => ({ minHeight: 60, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}><View style={{ flex: 1 }}><T k="med" lines={2}>{name}</T><T k="mute" lines={1}>{sub}</T></View><Icon name="add" size={20} color={t.mute} /></Pressable>; };
+/** Keeps a product on this phone from now on. One that is there already is used as it is. Null when the phone is full. */
+function keepFood(x: Net): Food | null { const have = x.code ? get().foods.find(f => f.code === x.code) : undefined; if (have) return have; const f: Food = { ...x, id: `food-${uid()}`, at: Date.now() }; return set(d => ({ foods: [...d.foods, f] })) ? f : null; }
+/** Packaged foods by name, from Open Food Facts. Asks only after a tap. */
+function Online({ q, onFood }: { q: string; onFood: (f: Food) => void }) {
+  const [got, setGot] = useState<{ q: string; foods?: Net[]; why?: keyof typeof WHY } | null>(null), [busy, setBusy] = useState(''), here = got?.q === q ? got : null;
+  const go = async () => { setBusy(q); const r = await searchFoods(q, LANG()); setGot('foods' in r ? { q, foods: r.foods } : { q, why: r.why }); setBusy(''); };
+  const [full, setFull] = useState(false), pick = (x: Net) => { const f = keepFood(x); if (f) onFood(f); else setFull(true); };
+  if (askable(q).length < 2) return null;
+  return <View style={{ gap: 8, paddingTop: 12 }}>{full && <T k="med" live>{FULL}</T>}
+    {here?.foods ? <><T k="h2">{here.foods.length ? 'Packaged foods' : 'Nothing found online'}</T>{!!here.foods.length && <T k="mute">From Open Food Facts, written by volunteers. Check them against the label.</T>}<View>{here.foods.map((f, i) => <View key={f.code ?? `${f.name}${i}`}>{i > 0 && <Line />}<FoodRow name={f.name} sub={short({ ...f, id: '', at: 0 })} onPress={() => pick(f)} /></View>)}</View></>
+      : <><Btn kind="line" icon="globe-outline" label={busy === q ? 'Searching' : 'Search packaged foods online'} disabled={!!busy} onPress={go} />{here?.why ? <T k="med" live>{WHY[here.why]}</T> : <T k="mute">Sends only the words you typed to Open Food Facts.</T>}</>}
+  </View>;
 }
 const useLate = (eats: Eat[]) => useMemo(() => recents(eats.filter(e => e.g > 0)), [eats]);
 /** The letters show at once, the list follows when the phone has time. */
 function useHits(typed: string, late: Eat[], foods: Food[], book: Book | null): Food[] { const q = useDeferredValue(typed); return useMemo(() => (q.trim() ? find(q, book, foods, late.map(e => e.ref ?? '')) : late.map(e => foodOf(e, foods, book))), [q, late, foods, book]); }
 function Body({ at, edit, scan, onClose }: { at: () => number; edit: Eat | null; scan: boolean; onClose: () => void }) {
-  const { eats, foods } = useStore('eats', 'foods'), t = useTheme(), [book, setBook] = useState<Book | null>(null), [bad, setBad] = useState(false), [q, setQ] = useState(''), [added, setAdded] = useState('');
+  const { eats, foods } = useStore('eats', 'foods'), [book, setBook] = useState<Book | null>(null), [bad, setBad] = useState(false), [q, setQ] = useState(''), [added, setAdded] = useState('');
   const [view, setView] = useState<View_>(() => (edit ? (edit.g ? { v: 'amount', food: foodOf(edit, get().foods, null), edit } : { v: 'quick' }) : scan ? { v: 'scan' } : { v: 'find' }));
   useEffect(() => { let on = true; loadBook().then(b => { if (on) setBook(b); }, () => { if (on) setBad(true); }); return () => { on = false; }; }, []);
   const late = useLate(eats), hits = useHits(q, late, foods, book);
@@ -39,8 +57,8 @@ function Body({ at, edit, scan, onClose }: { at: () => number; edit: Eat | null;
     {!!added && <T k="med" live>{`Added ${added}.`}</T>}
     {!q.trim() && !!hits.length && <T k="mute">Eaten lately</T>}
     <FlatList data={hits} keyExtractor={(f, i) => f.id || `${f.name}${i}`} keyboardShouldPersistTaps="handled" {...ROWS} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} ItemSeparatorComponent={Line}
-      ListEmptyComponent={<View style={{ paddingVertical: 20, gap: 12 }}><T k="mute">{!q.trim() ? '7,448 foods work without a connection. What you eat often shows up here.' : bad ? 'The food list could not be opened. Your own foods and quick entries still work.' : !book ? 'Opening the food list' : `Nothing called "${q.trim()}". Try one plain word, such as rice.`}</T>{!!q.trim() && !!book && <Btn kind="line" icon="add" label="Add it from the label" onPress={() => setView({ v: 'own' })} />}</View>}
-      renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`${item.name}. ${short(item)}`} onPress={() => pick(item)} style={({ pressed }) => ({ minHeight: 60, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.6 : 1 })}><View style={{ flex: 1 }}><T k="med" lines={2}>{item.name}</T><T k="mute" lines={1}>{short(item)}</T></View><Icon name="add" size={20} color={t.mute} /></Pressable>} />
+      ListEmptyComponent={<View style={{ paddingVertical: 20, gap: 12 }}><T k="mute">{!q.trim() ? '7,448 foods work without a connection. What you eat often shows up here.' : bad ? 'The food list could not be opened. Your own foods and quick entries still work.' : !book ? 'Opening the food list' : `Nothing called "${q.trim()}" in the built-in list. Try one plain word, such as rice.`}</T>{!!q.trim() && !!book && <Btn kind="line" icon="add" label="Add it from the label" onPress={() => setView({ v: 'own' })} />}</View>}
+      ListFooterComponent={q.trim() ? <Online q={q.trim()} onFood={pick} /> : undefined} renderItem={({ item }) => <FoodRow name={item.name} sub={short(item)} onPress={() => pick(item)} />} />
   </View>;
 }
 const Four = ({ n }: { n: Amounts }) => <View style={{ flexDirection: 'row' }}>{(['kcal', 'protein', 'carbs', 'fat'] as const).map(k => <View key={k} style={{ flex: 1 }}><T k="num">{Math.round(of(n, k))}</T><T k="mute">{k === 'kcal' ? 'kcal' : k}</T></View>)}</View>;
@@ -89,7 +107,7 @@ function Code({ onBack, onFood, onOwn }: { onBack: () => void; onFood: (f: Food)
   const [x, setX] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   const go = async (raw: string) => {
     const code = cleanCode(raw), have = get().foods.find(f => f.code === code); if (have) return onFood(have); setBusy(true); setMsg(''); const r = await lookUp(code); setBusy(false);
-    if ('food' in r) { const f: Food = { ...r.food, id: `food-${uid()}`, at: Date.now() }; if (set(d => ({ foods: [...d.foods, f] }))) onFood(f); return; }
+    if ('food' in r) { const f = keepFood(r.food); if (f) onFood(f); else setMsg(FULL); return; }
     if (r.why === 'unknown') return onOwn(code, 'This product is not known yet. Copy the label once and Halfset remembers it.');
     setX(code); setMsg(r.why === 'offline' ? 'A new barcode needs a connection. Ones you scanned before work without.' : 'Open Food Facts is busy. Try again in a minute.');
   };

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <meta name="description" content="Change your split, keep your volume. A free training app that works offline." />
+    <meta name="theme-color" content="#E7EBEA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0F1314" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-title" content="Halfset" />
+    <!-- site/build.mjs puts the folder of the website in front of these. -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icons/180.png" />
+    <style id="expo-reset">
+      :root { color-scheme: light dark; --bg: #e7ebea; --ink: #14191b; --logo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='40 40 176 176'%3E%3Cpath fill='none' stroke='%2314191B' stroke-width='11' d='M128 51a77 77 0 0 0 0 154M128 99.5a28.5 28.5 0 0 0 0 57'/%3E%3Cpath fill='%23E0523F' d='M128 45.5a82.5 82.5 0 0 1 0 165V151a23 23 0 0 0 0-46z'/%3E%3C/svg%3E"); }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0f1314; --ink: #edf1f0; --logo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='40 40 176 176'%3E%3Cpath fill='none' stroke='%23EDF1F0' stroke-width='11' d='M128 51a77 77 0 0 0 0 154M128 99.5a28.5 28.5 0 0 0 0 57'/%3E%3Cpath fill='%23E0523F' d='M128 45.5a82.5 82.5 0 0 1 0 165V151a23 23 0 0 0 0-46z'/%3E%3C/svg%3E"); } }
+      html, body { height: 100%; margin: 0; background: var(--bg); overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body { overflow: hidden; }
+      #root { display: flex; height: 100%; flex: 1; }
+      /* The logo waits here until the app draws its first screen. */
+      #root:empty { background: var(--logo) center / 112px no-repeat; }
+      /* Holding a button on a phone must not select its label. */
+      button, [role='button'], [role='tab'], [role='checkbox'] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+      :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      noscript { position: fixed; inset: auto 0 20%; text-align: center; color: var(--ink); font: 16px system-ui, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <noscript>Halfset needs JavaScript. Turn it on for this page.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

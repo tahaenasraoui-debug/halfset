@@ -1,10 +1,11 @@
+import { when } from './when';
 /** One stretch of sleep. `at` is going to bed, `up` is getting up. */
 export interface Night { id: string; at: number; up: number }
 const H = 3600000;
 export const LONGEST = 16 * H;
 export const hours = (n: Pick<Night, 'at' | 'up'>) => (n.up - n.at) / H;
 export const hm = (h: number) => { const m = Math.max(0, Math.round(h * 60)); return m % 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m / 60} h`; };
-export const time = (at: number) => new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+export const time = (at: number) => when(at, 'clock');
 const key = (at: number) => new Date(at).toDateString();
 /** A short sleep in the daytime. It adds to its day, but alone it is not a night. */
 export const nap = (n: Pick<Night, 'at' | 'up'>) => { const h = new Date(n.at).getHours(); return hours(n) < 3 && h >= 9 && h < 20; };

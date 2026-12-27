@@ -5,9 +5,10 @@ import { GROUPS, MUSCLES, type GroupId, type Muscle } from '../data/muscles';
 import { matchExercise, tokens } from '../lib/importer';
 import { allExercises, useStore } from '../lib/store';
 import { getCredits, getEx, groupCredit, swapsFor, type Lib } from '../lib/volume';
-import { Chip, Icon, Input, Line, Sheet, T } from './kit';
+import { Chip, Icon, Input, Line, T } from './kit';
 import { Later } from './Later';
 import { MuscleThumb } from './Muscles';
+import { Sheet } from './Sheet';
 import { useTheme } from './theme';
 
 /** "Cable. Lats and teres major": the tool and what it trains directly. */

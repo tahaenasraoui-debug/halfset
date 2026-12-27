@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { when } from '../lib/when';
 import { T } from './kit';
 import { useTheme } from './theme';
 
-const H = 96, day = (n: number) => new Date(n).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
+const H = 96, day = (n: number) => when(n, 'short');
 /** A plain line over time. The axis is cut to the range, so both ends are written out. */
 export function Trend({ data, show, label }: { data: { at: number; v: number }[]; show: (v: number) => string; label: string }) {
   const t = useTheme(), [w, setW] = useState(0), n = data.length, pts = n <= 60 ? data : Array.from({ length: 60 }, (_, i) => data[Math.round((i * (n - 1)) / 59)]);

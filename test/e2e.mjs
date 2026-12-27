@@ -1,10 +1,10 @@
 // node test/e2e.mjs <web export folder> <screenshot folder>
 import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs'; import { goTab } from './nav.mjs';
 const [dir, out] = process.argv.slice(2); mkdirSync(out, { recursive: true });
-const srv = await serve(dir, 8123), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const srv = await serve(dir), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errs = []; let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const page = async (scheme = 'light') => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, colorScheme: scheme, hasTouch: true }); const p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push('pageerror ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text())); return p; };
-const U = 'http://localhost:8123', raw = (p, n, exact = true) => p.getByRole('button', { name: n, exact }).filter({ visible: true }).first();
+const U = srv.at, raw = (p, n, exact = true) => p.getByRole('button', { name: n, exact }).filter({ visible: true }).first();
 // The app ignores the second half of a double tap, so press at the speed of a person.
 const btn = (p, n, exact) => { const l = raw(p, n, exact), c = l.click.bind(l); l.click = async o => { await p.waitForTimeout(470); return c(o); }; return l; };
 const shot = (p, n, full) => p.screenshot({ path: `${out}/${n}.png`, fullPage: !!full });
@@ -30,7 +30,7 @@ try {
   await btn(p, 'Change split').click(); await btn(p, /^Infinity: anterior/, false).click(); await btn(p, 'Switch to this split').click(); await btn(p, /Go back to/, false).waitFor(); ok((await st(p)).plan.splitId === 'apinf', 'every split is free to use'); await btn(p, /Go back to/, false).click(); await shot(p, '11-free');
   await p.goto(U + '/exercise/kelso-shrug'); await p.waitForTimeout(3500); await shot(p, '12-kelso'); await p.goto(U + '/exercise/lat-pulldown'); await p.waitForTimeout(3000); await p.mouse.wheel(0, 700); await p.waitForTimeout(400); await shot(p, '13-pulldown-lower');
   await p.goto(U + '/exercises'); await p.getByPlaceholder('Search by any name').fill('kelso'); await p.waitForTimeout(300); await shot(p, '14-search'); await tab(p, 'Skill ladders'); await p.waitForTimeout(200); await shot(p, '15-skills');
-  await p.goto(U + '/log'); await tab(p, 'Runs'); await p.getByLabel('Distance in km').fill('5'); await p.getByLabel('Time', { exact: true }).fill('25:00'); await p.waitForTimeout(200); await shot(p, '16-run'); await btn(p, 'Save run').click(); ok((await st(p)).runs[0].km === 5, 'run saved');
+  await p.goto(U + '/log'); await tab(p, 'Runs'); await btn(p, 'Add a run by hand').click(); await p.getByLabel('Distance in km').fill('5'); await p.getByLabel('Time', { exact: true }).fill('25:00'); await p.waitForTimeout(200); await shot(p, '16-run'); await btn(p, 'Save run').click(); ok((await st(p)).runs[0].km === 5, 'run saved');
   await p.goto(U + '/import'); const [fc] = await Promise.all([p.waitForEvent('filechooser'), btn(p, 'Choose screenshots').click()]); await fc.setFiles(['list', 'notes'].map(n => new URL(`./shots/${n}.png`, import.meta.url).pathname)); await p.getByText('Check it').waitFor({ timeout: 40000 }); await shot(p, '17-import', true);
   ok(await btn(p, 'Replace my split with this').isDisabled(), 'cannot save while a line is unclear'); await btn(p, 'Remove Zorbo flings').click(); while (await btn(p, 'This is right').count()) await btn(p, 'This is right').click(); await shot(p, '18-import-ready'); await btn(p, 'Replace my split with this').click(); await p.waitForTimeout(500); s = await st(p);
   ok(s.plan.splitId.startsWith('import') && s.plan.days.flatMap(d => d.items).length === 13, 'imported 13 lifts from two pictures'); await shot(p, '19-imported');

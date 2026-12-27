@@ -1,18 +1,19 @@
 import { router, useIsFocused } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { memo, useMemo, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { TREES } from '../../data/trees';
 import { BANDS, bandFor, bests, nextBand, reached, stepsDone } from '../../lib/growth';
 import { cleanNum, cleanText, tidyNum } from '../../lib/log';
 import { logSkill } from '../../lib/session';
 import { set, uid, useStore, useStoreWhen, type Tree } from '../../lib/store';
 import { getCredits, getEx } from '../../lib/volume';
-import { Btn, Card, Icon, IconBtn, Input, Line, Screen, Sheet, Stepper, T } from '../../ui/kit';
+import { Btn, Card, Icon, IconBtn, Input, Line, Screen, Stepper, T, Two, useWide } from '../../ui/kit';
 import { HoldTimer } from '../../ui/HoldTimer';
+import { useSteps } from '../../ui/Later';
 import { MuscleThumb } from '../../ui/Muscles';
 import { Picker } from '../../ui/Picker';
+import { Sheet } from '../../ui/Sheet';
 import { useTheme } from '../../ui/theme';
-import { ScrollView } from 'react-native';
 
 export { ErrorBoundary } from '../../ui/Crash';
 type Step = { ex: string; target: number };
@@ -30,20 +31,26 @@ function Column({ steps, b, open, first }: { steps: Step[]; b: Record<string, nu
   const n = reached(steps, b);
   return <View style={{ alignItems: 'stretch' }}>{steps.map((s, i) => <View key={s.ex}>{(i > 0 || !first) && <Stem on={i < n || (i === 0 && !first && n > 0)} />}<View style={{ paddingVertical: 4 }}><Node s={s} at={i < n ? 'done' : i === n ? 'now' : 'later'} best={b[s.ex] ?? 0} onPress={() => open(s)} /></View></View>)}</View>;
 }
-export default function Skills() {
-  const { sessions, active, trees, lib, wear } = useStoreWhen(useIsFocused(), 'sessions', 'active', 'trees', 'lib', 'wear'), t = useTheme(), all = useMemo(() => (active ? [...sessions, active] : sessions), [sessions, active]), b = bests(all), n = stepsDone(all, trees), band = bandFor(n), next = nextBand(n);
-  const [step, setStep] = useState<Step | null>(null), [make, setMake] = useState<Tree | 'new' | null>(null), color = band >= 0 ? BANDS[Math.min(band, wear ?? band)].color : t.line;
-  return <Screen title="Skills" right={<IconBtn name="add" label="Make your own path" onPress={() => setMake('new')} />}>
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ width: 44, height: 14, borderRadius: 3, backgroundColor: color, borderWidth: 1, borderColor: t.edge }} /><View style={{ flex: 1 }}><T k="med">{`${n} ${n === 1 ? 'step' : 'steps'} done`}</T><T k="mute">{next ? `${next.at - n} more for ${next.name === 'Orange' ? 'an' : 'a'} ${next.name.toLowerCase()} bandana` : 'Every bandana is yours'}</T></View></View>
-    {trees.map(p => <Card key={p.id} style={{ gap: 6 }}><View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T k="h2">{p.name}</T></View><IconBtn name="create-outline" label={`Edit ${p.name}`} onPress={() => setMake(p)} /></View><View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>{p.steps.map((s, i) => { const k = reached(p.steps, b); return <View key={i} style={{ width: '25%' }}><Node s={s} at={i < k ? 'done' : i === k ? 'now' : 'later'} best={b[s.ex] ?? 0} onPress={() => setStep(s)} /></View>; })}</View></Card>)}
-    {TREES.map(x => { const k = reached(x.trunk, b), many = x.branches.length > 1; return <Card key={x.id} style={{ paddingHorizontal: 6 }}><View style={{ paddingHorizontal: 8, paddingBottom: 6 }}><T k="h2">{x.name}</T></View>
-      {x.trunk.map((s, i) => <View key={s.ex}>{i > 0 && <Stem on={i < k} />}<View style={{ paddingVertical: 4 }}><Node s={s} at={i < k ? 'done' : i === k ? 'now' : 'later'} best={b[s.ex] ?? 0} onPress={() => setStep(s)} /></View></View>)}
+// Each tree is a lot to draw. They come one after the other, and one that is there is not drawn again for the next.
+type Has = { b: Record<string, number>; open: (s: Step) => void };
+const Own = memo(function Own({ p, b, open, edit }: Has & { p: Tree; edit: (p: Tree) => void }) { return <Card style={{ gap: 6 }}><View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T k="h2">{p.name}</T></View><IconBtn name="create-outline" label={`Edit ${p.name}`} onPress={() => edit(p)} /></View><View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 }}>{p.steps.map((s, i) => { const k = reached(p.steps, b); return <View key={i} style={{ width: '25%' }}><Node s={s} at={i < k ? 'done' : i === k ? 'now' : 'later'} best={b[s.ex] ?? 0} onPress={() => open(s)} /></View>; })}</View></Card>; });
+const Grown = memo(function Grown({ x, b, open }: Has & { x: (typeof TREES)[number] }) {
+  const t = useTheme(), k = reached(x.trunk, b), many = x.branches.length > 1; return <Card style={{ paddingHorizontal: 6 }}><View style={{ paddingHorizontal: 8, paddingBottom: 6 }}><T k="h2">{x.name}</T></View>
+      {x.trunk.map((s, i) => <View key={s.ex}>{i > 0 && <Stem on={i < k} />}<View style={{ paddingVertical: 4 }}><Node s={s} at={i < k ? 'done' : i === k ? 'now' : 'later'} best={b[s.ex] ?? 0} onPress={() => open(s)} /></View></View>)}
       {!!x.trunk.length && <><Stem on={k === x.trunk.length} h={12} />{many && <View style={{ height: 3, marginHorizontal: `${50 / x.branches.length}%`, backgroundColor: k === x.trunk.length ? t.hot : t.line }} />}</>}
-      <View style={{ flexDirection: 'row' }}>{x.branches.map(r => <View key={r.id} style={{ flex: 1, minWidth: 0 }}><Column steps={r.steps} b={b} open={setStep} first={!x.trunk.length} /></View>)}</View></Card>; })}
-    <Btn kind="line" icon="add" label="Make your own path" onPress={() => setMake('new')} />
-    <T k="mute">A step is done when one set reaches its target. Skill sets count toward your weekly volume like any other set.</T>
-    <Sheet open={!!step} onClose={() => setStep(null)} title={step ? getEx(step.ex, lib)?.name ?? 'Removed exercise' : ''}>{step && <Try key={step.ex} s={step} best={b[step.ex] ?? 0} onDone={() => setStep(null)} />}</Sheet>
-    <Sheet open={!!make} onClose={() => setMake(null)} title={make === 'new' ? 'Your own path' : 'Edit path'}>{make && <Make was={make === 'new' ? null : make} onDone={() => setMake(null)} />}</Sheet>
+      <View style={{ flexDirection: 'row' }}>{x.branches.map(r => <View key={r.id} style={{ flex: 1, minWidth: 0 }}><Column steps={r.steps} b={b} open={open} first={!x.trunk.length} /></View>)}</View></Card>;
+});
+export default function Skills() {
+  const { sessions, active, trees, lib, wear } = useStoreWhen(useIsFocused(), 'sessions', 'active', 'trees', 'lib', 'wear'), t = useTheme(), { b, n } = useMemo(() => { const all = active ? [...sessions, active] : sessions; return { b: bests(all), n: stepsDone(all, trees) }; }, [sessions, active, trees]), band = bandFor(n), next = nextBand(n);
+  const [step, setStep] = useState<Step | null>(null), [make, setMake] = useState<Tree | 'new' | null>(null), color = band >= 0 ? BANDS[Math.min(band, wear ?? band)].color : t.line;
+  const wide = useWide(), cards = [...trees.map(p => <Own key={p.id} p={p} b={b} open={setStep} edit={setMake} />), ...TREES.map(x => <Grown key={x.id} x={x} b={b} open={setStep} />)], up = useSteps(2, cards.length), ready = up === cards.length, now = cards.slice(0, up);
+  return <Screen title="Skills" wide right={<IconBtn name="add" label="Make your own path" onPress={() => setMake('new')} />}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ width: 44, height: 14, borderRadius: 3, backgroundColor: color, borderWidth: 1, borderColor: t.edge }} /><View style={{ flex: 1 }}><T k="med">{`${n} ${n === 1 ? 'step' : 'steps'} done`}</T><T k="mute">{next ? `${next.at - n} more for ${next.name === 'Orange' ? 'an' : 'a'} ${next.name.toLowerCase()} bandana` : 'Every bandana is yours'}</T></View></View>
+    {wide ? <Two left={now.filter((_, i) => i % 2 === 0)} right={now.filter((_, i) => i % 2 === 1)} /> : now}
+    {ready && <><Btn kind="line" icon="add" label="Make your own path" onPress={() => setMake('new')} />
+    <T k="mute">A step is done when one set reaches its target. Skill sets count toward your weekly volume like any other set.</T></>}
+    <Sheet open={!!step} onClose={() => setStep(null)} title={step ? getEx(step.ex, lib)?.name ?? 'Removed exercise' : ''} fit>{step && <Try key={step.ex} s={step} best={b[step.ex] ?? 0} onDone={() => setStep(null)} />}</Sheet>
+    <Sheet open={!!make} onClose={() => setMake(null)} title={make === 'new' ? 'Your own path' : 'Edit path'} fit>{make && <Make was={make === 'new' ? null : make} onDone={() => setMake(null)} />}</Sheet>
   </Screen>;
 }
 /** Log one attempt without starting a workout. */

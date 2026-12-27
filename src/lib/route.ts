@@ -6,7 +6,8 @@ const R = 6371008.8, rad = Math.PI / 180;
 export const metres = (a: Pick<Pt, 'lat' | 'lon'>, b: Pick<Pt, 'lat' | 'lon'>): number => { const x = Math.sin(((b.lat - a.lat) * rad) / 2), y = Math.sin(((b.lon - a.lon) * rad) / 2); return 2 * R * Math.asin(Math.min(1, Math.sqrt(x * x + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * y * y))); };
 
 /** Wider than this and the point says little about where someone is. */
-const LOOSE = 30, /** Faster than anyone runs, in metres a second: the signal jumped. */ TOP = 11, /** Slower than this over a while is standing still. */ STILL = 0.6, WAIT = 12;
+export const LOOSE = 30;
+const /** Faster than anyone runs, in metres a second: the signal jumped. */ TOP = 11, /** Slower than this over a while is standing still. */ STILL = 0.6, WAIT = 12;
 export const MAX_PTS = 40000;
 /** The new list of points, or the same one when this reading should not count. */
 export function addFix(pts: Pt[], start: number, f: Fix, cut = false): Pt[] {
@@ -26,24 +27,30 @@ export function addFix(pts: Pt[], start: number, f: Fix, cut = false): Pt[] {
 /** The phone's clock can differ from GPS time by minutes. The smallest gap ever seen between them is the difference; larger ones are only late delivery. */
 export function aligner() { let gap = Infinity; return (f: Fix[], now: number): Fix[] => { for (const x of f) if (Number.isFinite(x.at)) gap = Math.min(gap, now - x.at); return Math.abs(gap) > 3000 && Number.isFinite(gap) ? f.map(x => ({ ...x, at: x.at + gap })) : f; }; }
 /** Seconds that count between two points. A long wait with little movement was a stop. */
-const moved = (a: Pt, b: Pt) => { if (b.cut) return 0; const dt = b.t - a.t, d = metres(a, b); return dt > WAIT && d / dt < STILL ? Math.min(dt, d / 1.4) : dt; };
+export const moved = (a: Pt, b: Pt) => { if (b.cut) return 0; const dt = b.t - a.t, d = metres(a, b); return dt > WAIT && d / dt < STILL ? Math.min(dt, d / 1.4) : dt; };
 
-export interface Sum { km: number; sec: number; /** Seconds for each full unit, then the rest. */ splits: { dist: number; sec: number }[]; /** Seconds per unit over the last stretch. */ now: number | null }
-/** Adds a whole run up. `unit` is the length of one split in km. */
-export function sumUp(pts: Pt[], unit = 1): Sum {
-  let m = 0, sec = 0, inM = 0, inS = 0; const splits: Sum['splits'] = [], step = unit * 1000;
-  for (let i = 1; i < pts.length; i++) {
-    if (pts[i].cut) continue;
-    let d = metres(pts[i - 1], pts[i]), s = moved(pts[i - 1], pts[i]); m += d; sec += s;
-    while (inM + d >= step) { const part = d > 0 ? (step - inM) / d : 1; splits.push({ dist: unit, sec: inS + s * part }); d -= step - inM; s *= 1 - part; inM = 0; inS = 0; }
-    inM += d; inS += s;
-  }
-  if (inM > step * 0.02) splits.push({ dist: inM / 1000, sec: inS });
-  let nm = 0, ns = 0; for (let i = pts.length - 1; i > 0 && nm < 150 && !pts[i].cut; i--) { nm += metres(pts[i - 1], pts[i]); ns += moved(pts[i - 1], pts[i]); }
-  return { km: m / 1000, sec, splits, now: nm >= 40 && ns > 0 ? (ns / nm) * step : null };
+export interface Split { dist: number; sec: number }
+export interface Sum { km: number; sec: number; /** Seconds for each full unit, then the rest. */ splits: Split[]; /** Seconds per unit over the last stretch. */ now: number | null }
+/** A running total. One more reading costs the same after five hours as after five minutes. */
+export interface Tally { /** Length of one split in km. */ unit: number; m: number; sec: number; /** Full splits only. */ splits: Split[]; /** What has been run of the split someone is in. */ inM: number; inS: number }
+export const tally = (unit = 1): Tally => ({ unit, m: 0, sec: 0, splits: [], inM: 0, inS: 0 });
+function add(x: Tally, a: Pt, b: Pt) {
+  if (b.cut) return;
+  const step = x.unit * 1000; let d = metres(a, b), s = moved(a, b); x.m += d; x.sec += s;
+  while (x.inM + d >= step) { const part = d > 0 ? (step - x.inM) / d : 1; x.splits = [...x.splits, { dist: x.unit, sec: x.inS + s * part }]; d -= step - x.inM; s *= 1 - part; x.inM = 0; x.inS = 0; }
+  x.inM += d; x.inS += s;
 }
+/** The total with one more step in it. The old one stays as it was. */
+export const plus = (x: Tally, a: Pt, b: Pt): Tally => { const y = { ...x }; add(y, a, b); return y; };
+/** `pts` only has to hold the last 150 metres or so, which is what the pace right now is taken from. */
+export function sumOf(x: Tally, pts: Pt[]): Sum {
+  const step = x.unit * 1000; let nm = 0, ns = 0; for (let i = pts.length - 1; i > 0 && nm < 150 && !pts[i].cut; i--) { nm += metres(pts[i - 1], pts[i]); ns += moved(pts[i - 1], pts[i]); }
+  return { km: x.m / 1000, sec: x.sec, splits: x.inM > step * 0.02 ? [...x.splits, { dist: x.inM / 1000, sec: x.inS }] : x.splits, now: nm >= 40 && ns > 0 ? (ns / nm) * step : null };
+}
+/** Adds a whole run up. `unit` is the length of one split in km. */
+export function sumUp(pts: Pt[], unit = 1): Sum { const x = tally(unit); for (let i = 1; i < pts.length; i++) add(x, pts[i - 1], pts[i]); return sumOf(x, pts); }
 /** Time on the clock right now: what counted so far, plus the seconds since the last step until that turns into a stop. */
-export const clock = (sum: Sum, pts: Pt[], start: number, now: number, paused: boolean) => { const last = pts.at(-1); return sum.sec + (paused || !last ? 0 : Math.max(0, Math.min(WAIT, (now - start) / 1000 - last.t))); };
+export const clock = (sum: { sec: number }, pts: Pt[], start: number, now: number, paused: boolean) => { const last = pts.at(-1); return sum.sec + (paused || !last ? 0 : Math.max(0, Math.min(WAIT, (now - start) / 1000 - last.t))); };
 export const stopped = (pts: Pt[], start: number, now: number) => { const last = pts.at(-1); return !!last && (now - start) / 1000 - last.t > WAIT; };
 
 /* Stored as small whole-number steps: about 9 characters a point, within a metre. */
@@ -63,7 +70,8 @@ export function unpack(s: unknown): Pt[] {
 export const lines = (pts: Pt[]): Pt[][] => { const out: Pt[][] = []; for (const p of pts) { if (p.cut || !out.length) out.push([p]); else out.at(-1)!.push(p); } return out; };
 /** Fewer points for a small drawing. The ends always stay. */
 export const thin = <T,>(x: T[], n: number): T[] => (x.length <= n ? x : Array.from({ length: n }, (_, i) => x[Math.round((i * (x.length - 1)) / (n - 1))]));
-export const boundsOf = (pts: Pt[]): [number, number, number, number] => pts.reduce<[number, number, number, number]>((b, p) => [Math.min(b[0], p.lon), Math.min(b[1], p.lat), Math.max(b[2], p.lon), Math.max(b[3], p.lat)], [180, 90, -180, -90]);
+export type Box = [w: number, s: number, e: number, n: number];
+export const boundsOf = (pts: { lat: number; lon: number }[]): Box => { const b: Box = [180, 90, -180, -90]; for (const p of pts) { if (p.lon < b[0]) b[0] = p.lon; if (p.lat < b[1]) b[1] = p.lat; if (p.lon > b[2]) b[2] = p.lon; if (p.lat > b[3]) b[3] = p.lat; } return b; };
 
 const xml = (s: string) => s.replace(/[<>&"']/g, c => `&#${c.charCodeAt(0)};`);
 /** The file Strava, Garmin and others read. */

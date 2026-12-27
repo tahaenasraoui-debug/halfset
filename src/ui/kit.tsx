@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, useWindowDimensions, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { NO_ROOM } from '../lib/here';
 import { useSaveFailed } from '../lib/store';
+import { when } from '../lib/when';
 import { F, useTheme } from './theme';
 import { useNow } from './useNow';
 
@@ -45,9 +47,9 @@ export function IconBtn({ open, name, label, onPress, color, disabled }: { open?
 export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean; onPress: () => void; icon?: IconName }) {
   const t = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} {...(Platform.OS === 'web' ? ({ 'aria-pressed': !!on } as object) : null)} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, paddingHorizontal: 14, borderRadius: 10, flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: on ? t.ink : t.card, borderWidth: 1, borderColor: on ? t.ink : t.edge, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} {...(Platform.OS === 'web' ? ({ 'aria-pressed': !!on } as object) : null)} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 4, borderRadius: 10, flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: on ? t.ink : t.card, borderWidth: 1, borderColor: on ? t.ink : t.edge, opacity: pressed ? 0.7 : 1 })}>
       {icon && <Icon name={icon} size={16} color={on ? t.onInk : t.mute} />}
-      <Text style={{ fontFamily: F.med, fontSize: 15, color: on ? t.onInk : t.ink }}>{label}</Text>
+      <Text style={{ flexShrink: 1, fontFamily: F.med, fontSize: 15, color: on ? t.onInk : t.ink }}>{label}</Text>
     </Pressable>
   );
 }
@@ -63,21 +65,34 @@ export function Tabs<V extends string>({ value, options, onChange }: { value: V;
     </View>
   );
 }
-export function Screen({ title, back, right, children, footer, gap = 16, top }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; gap?: number; /** Scrolls back up when this changes. */ top?: string }) {
-  const t = useTheme(), i = useSafeAreaInsets(), list = useRef<ScrollViewInstance>(null);
+/** A row of numbers to pick one from. */
+export function Nums({ values, value, say, onChange }: { values: number[]; value: number | null; say: string; onChange: (n: number) => void }) {
+  const t = useTheme();
+  return <View style={{ flexDirection: 'row', gap: 6 }}>{values.map(d => <Pressable key={d} accessibilityRole="button" accessibilityLabel={`${d} ${say}`} aria-selected={value === d} onPress={() => onChange(d)} style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: value === d ? t.ink : t.edge, backgroundColor: value === d ? t.ink : t.card, opacity: pressed ? 0.7 : 1 })}><T k="num" c={value === d ? t.onInk : t.ink}>{d}</T></Pressable>)}</View>;
+}
+/** Room for two columns: a computer, or a tablet on its side. */
+export const useWide = (): boolean => useWindowDimensions().width >= 1000;
+/** Two parts of a screen, side by side where there is room and under each other where there is not. */
+export function Two({ left, right, share = 1 }: { left: ReactNode; right: ReactNode; /** How much wider the left one is. */ share?: number }) { return useWide() ? <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}><View style={{ flex: share, minWidth: 0, gap: 16 }}>{left}</View><View style={{ flex: 1, minWidth: 0, gap: 16 }}>{right}</View></View> : <>{left}{right}</>; }
+/** The top row of a page: the way back, its name, and at most one or two buttons. */
+export function Head({ title, back, right }: { title: string; back?: boolean; right?: ReactNode }) {
+  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
+    {back && <View style={{ marginLeft: -12 }}><IconBtn name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>}
+    <View style={{ flex: 1 }}><T k="h1">{title}</T></View>
+    {right}
+  </View>;
+}
+export function Screen({ title, back, right, children, footer, edge, gap = 16, top, wide, front }: { /** Keeps the title in front of whatever reaches up behind it. */ front?: boolean; /** Drawn along the top edge of the footer. */ edge?: ReactNode; title: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; gap?: number; /** Scrolls back up when this changes. */ top?: string; /** Uses the room of a large screen. Goes with Two. */ wide?: boolean }) {
+  const t = useTheme(), i = useSafeAreaInsets(), list = useRef<ScrollViewInstance>(null), room = useWide(), big = room && !!wide, most = big ? 1080 : 620;
   useEffect(() => { if (top !== undefined) list.current?.scrollTo({ y: 0, animated: true }); }, [top]);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView ref={list} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} contentContainerStyle={{ paddingTop: i.top + 10, paddingHorizontal: 16, paddingBottom: 32 + (back && !footer ? i.bottom : 0), gap, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
-          {back && <View style={{ marginLeft: -12 }}><IconBtn name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>}
-          <View style={{ flex: 1 }}><T k="h1">{title}</T></View>
-          {right}
-        </View>
+      <ScrollView ref={list} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} contentContainerStyle={{ paddingTop: i.top + 10, paddingHorizontal: 16, paddingBottom: 32 + ((back || room) && !footer ? i.bottom : 0), gap, width: '100%', maxWidth: most, alignSelf: 'center' }}>
+        <View style={front && { zIndex: 1 }}><Head title={title} back={back} right={right} /></View>
         {children}
       </ScrollView>
       <NotSaved />
-      {footer && <View style={{ borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 16, paddingTop: 10, paddingBottom: back ? 10 + i.bottom : 22 }}><View style={{ width: '100%', maxWidth: 588, alignSelf: 'center' }}>{footer}</View></View>}
+      {footer && <View style={{ borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 16, paddingTop: 10, paddingBottom: back || room ? 10 + i.bottom : 22 }}>{edge}<View style={{ width: '100%', maxWidth: most - 32, alignSelf: 'center' }}>{big ? <Two left={footer} right={null} /> : footer}</View></View>}
     </KeyboardAvoidingView>
   );
 }
@@ -105,21 +120,6 @@ export function Stepper({ value, onChange, min = 1, max = 20, label }: { value: 
 /** Moves a date a day at a time, never into the future. */
 export function DayPick({ at, onChange }: { at: number; onChange: (at: number) => void }) {
   const to = (by: number) => { const d = new Date(at); d.setDate(d.getDate() + by); return d.getTime(); }, now = useNow(60000), d = new Date(at), same = d.toDateString() === new Date(now).toDateString();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 }}><IconBtn name="chevron-back" label="A day earlier" onPress={() => onChange(to(-1))} /><View style={{ flex: 1, alignItems: 'center' }}><T k="med" live>{same ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</T></View><IconBtn name="chevron-forward" label="A day later" disabled={same || d.getTime() > now} onPress={() => onChange(Math.min(to(1), Date.now()))} /></View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 }}><IconBtn name="chevron-back" label="A day earlier" onPress={() => onChange(to(-1))} /><View style={{ flex: 1, alignItems: 'center' }}><T k="med" live>{same ? 'Today' : when(at, 'full')}</T></View><IconBtn name="chevron-forward" label="A day later" disabled={same || d.getTime() > now} onPress={() => onChange(Math.min(to(1), Date.now()))} /></View>;
 }
-export function NotSaved() { const t = useTheme(); return useSaveFailed() ? <View style={{ borderTopWidth: 2, borderColor: t.hot, backgroundColor: t.card, paddingHorizontal: 16, paddingVertical: 10 }}><T k="med" live>{'Not saved. The phone\'s storage is full. Free some space, then try again.'}</T></View> : null; }
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  const t = useTheme(), i = useSafeAreaInsets();
-  return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, minHeight: 60, backgroundColor: 'rgba(0,0,0,0.45)' }} />
-      <View style={{ height: '82%', backgroundColor: t.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, marginTop: -16 }}>
-        <View style={{ width: '100%', maxWidth: 620, alignSelf: 'center', flex: 1, paddingHorizontal: 16, paddingBottom: i.bottom }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 60 }}><View style={{ flex: 1 }}><T k="h2">{title}</T></View><IconBtn name="close" label="Close" onPress={onClose} /></View>
-          <NotSaved />
-          {children}
-        </View>
-      </View>
-    </Modal>
-  );
-}
+export function NotSaved() { const t = useTheme(); return useSaveFailed() ? <View style={{ borderTopWidth: 2, borderColor: t.hot, backgroundColor: t.card, paddingHorizontal: 16, paddingVertical: 10 }}><T k="med" live>{`Not saved. ${NO_ROOM} ${Platform.OS === 'web' ? 'Make a backup in Settings, then delete old entries.' : 'Free some space, then try again.'}`}</T></View> : null; }

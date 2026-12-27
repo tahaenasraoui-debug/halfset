@@ -6,12 +6,13 @@ import { Platform, View } from 'react-native';
 import { readHistory, toSessions, type History } from '../lib/history';
 import { allExercises, set, useStore } from '../lib/store';
 import { getEx } from '../lib/volume';
+import { when } from '../lib/when';
 import { Btn, Card, Icon, Line, Row, Screen, T, Tabs } from '../ui/kit';
 import { Picker } from '../ui/Picker';
 import { useTheme } from '../ui/theme';
 
 export { ErrorBoundary } from '../ui/Crash';
-const date = (n: number) => new Date(n).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+const date = (n: number) => when(n, 'long');
 export default function HistoryImport() {
   const { lib, sessions, unit } = useStore('lib', 'sessions', 'unit'), t = useTheme();
   const [h, setH] = useState<History | null>(null), [map, setMap] = useState<Record<string, string | null>>({}), [u, setU] = useState(unit), [err, setErr] = useState(''), [sheet, setSheet] = useState<string | null>(null), [done, setDone] = useState<number | null>(null), [busy, setBusy] = useState(false), [raw, setRaw] = useState(''), [order, setOrder] = useState<'day' | 'month'>('day');

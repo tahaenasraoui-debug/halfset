@@ -1,3 +1,4 @@
+import { FROM, HERE, THIS } from './here';
 import { dropMaps } from './mapFiles';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -18,10 +19,10 @@ let note = '';
 /** Why the sign-in screen is showing. Read once. */
 export const takeNote = () => { const n = note; note = ''; return n; };
 const K = 'halfset:account', TEXT: Record<string, string> = {
-  offline: 'No connection. Your workouts are safe on this phone.', slow: 'Too many tries. Wait a little and try again.', wrong: 'That email and password do not match.', code: 'That code is wrong or too old. Ask for a new one.', short: 'Use at least 15 characters. A few words in a row work well.',
+  offline: `No connection. Your workouts are safe ${HERE}.`, slow: 'Too many tries. Wait a little and try again.', wrong: 'That email and password do not match.', code: 'That code is wrong or too old. Ask for a new one.', short: 'Use at least 15 characters. A few words in a row work well.',
   common: 'That password is one of the first anyone would guess. Pick something less common.', email: 'Check the email address.', signin: 'You were signed out. Sign in again.', mails: 'Too many emails were sent to this address. Try again in an hour, or from a Wi-Fi you have signed in from before.', busy: 'The server is busy. Try again in a moment.', big: 'Your data is too large to store online. A backup file still works.', full: 'This phone\'s storage is full, so nothing was changed.', gone: 'That device was already signed out.',
 };
-export const say = (e: unknown) => TEXT[(e as Error)?.message] ?? 'The server had a problem. Your workouts are safe on this phone.';
+export const say = (e: unknown) => TEXT[(e as Error)?.message] ?? `The server had a problem. Your workouts are safe ${HERE}.`;
 
 let acc: Account | null = null; const subs = new Set<() => void>();
 try { const x = JSON.parse(localStorage.getItem(K) ?? 'null'); if (x && typeof x.email === 'string') acc = { email: x.email.slice(0, 254), at: Number(x.at) || 0, ...(x.fresh ? { fresh: true } : {}) }; } catch {}
@@ -61,9 +62,9 @@ export const removeDevice = (id: string) => call('DELETE', `/v1/devices/${encode
 export async function syncAll() { if (busy) await busy.catch(() => {}); for (let i = 0; i < 4; i++) { await sync(); if (get() === sent) return; } throw new Error('busy'); }
 /** Signs out here even when the server cannot be reached. `clean`: the log goes from this phone too, at once. */
 export const forget = async (clean = false) => { if (clean) try { localStorage.removeItem(OWNER); } catch {} const told = call('POST', '/v1/signout').then(() => true, () => false);
-  if (clean) { note = 'Signed out. The log is deleted from this phone.'; put(null); wipe(); dropMaps(); await told; } else { const ok = await Promise.race([told, new Promise<boolean>(r => setTimeout(() => r(false), 4000))]); note = `Signed out. Your log is still on this phone.${ok ? '' : ' The server could not be reached, so this phone may still show as signed in on your other devices.'}`; put(null); }
+  if (clean) { note = `Signed out. The log is deleted ${FROM}.`; put(null); wipe(); dropMaps(); await told; } else { const ok = await Promise.race([told, new Promise<boolean>(r => setTimeout(() => r(false), 4000))]); note = `Signed out. Your log is still ${HERE}.${ok ? '' : ` The server could not be reached, so ${THIS} may still show as signed in on your other devices.`}`; put(null); }
   await dropToken(); };
-export const deleteAccount = async (password: string) => { await call('DELETE', '/v1/account', { password }); note = 'Your account is deleted. Your log is still on this phone.'; await dropToken(); put(null); };
+export const deleteAccount = async (password: string) => { await call('DELETE', '/v1/account', { password }); note = `Your account is deleted. Your log is still ${HERE}.`; await dropToken(); put(null); };
 
 let busy: Promise<void> | null = null, sent: unknown = null;
 /** Fetch, join, keep, send. If another phone saved in between, do it again with that copy. */

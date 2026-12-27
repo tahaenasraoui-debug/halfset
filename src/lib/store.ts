@@ -113,7 +113,7 @@ export function safeData(raw: unknown): Data {
 const held = new Map<string, string>();
 const read = (k: string, t = globalThis.localStorage?.getItem(k)): unknown => { if (!t) return undefined; try { return JSON.parse(t); } catch { try { localStorage.setItem(`${K.bad}:${k}`, t); } catch { held.set(k, t); } return undefined; } };
 /** How long each list was when this version of the app wrote it. A list that still has that length was checked before it was written, and reading years of it again field by field takes seconds on a slow phone.
- *  Raise SHAPE whenever a check in this file changes, so everything is checked once more. test/store.test.ts reminds you. */
+ *  Raise SHAPE whenever a check in this file changes, so everything is checked once more. test/slow.test.ts reminds you. */
 const SHAPE = 2, SEAL = 'halfset:checked';
 const sealed: Record<string, number> = (() => { try { const x = JSON.parse(globalThis.localStorage?.getItem(SEAL) ?? '{}'); return isObj(x) && x.v === SHAPE ? (x as Record<string, number>) : { v: SHAPE }; } catch { return { v: SHAPE }; } })();
 const seal = (k: string, n: number) => { if (sealed[k] === n) return; sealed[k] = n; try { globalThis.localStorage?.setItem(SEAL, JSON.stringify(sealed)); } catch {} };
@@ -237,7 +237,7 @@ export const dropRoute = (id: string) => { try { localStorage.removeItem(ROUTE +
 let era = 0;
 /** Goes up when everything is deleted, so half-typed things go too. */
 export const useEra = () => useSyncExternalStore(sub, () => era, () => era);
-export const wipe = () => { era++; data.runs.forEach(r => r.gps && dropRoute(r.id)); try { ['halfset:split', 'halfset:nomap', 'halfset:buildings', 'halfset:backup', 'halfset:live', 'halfset:live:pts'].forEach(k => localStorage.removeItem(k)); } catch {} try { [...KEPT, SEAL, ...KEPT.map(k => `${K.bad}:${k}`)].forEach(k => localStorage.removeItem(k)); for (const k of Object.keys(sealed)) if (k !== 'v') delete sealed[k]; held.clear(); } catch {} pastEats = []; put(fresh()); };
+export const wipe = () => { era++; data.runs.forEach(r => r.gps && dropRoute(r.id)); try { for (const w of JSON.parse(localStorage.getItem('halfset:routes') ?? '[]')) dropRoute(String(w?.id)); } catch {} try { ['halfset:routes', 'halfset:split', 'halfset:nomap', 'halfset:buildings', 'halfset:ahead', 'halfset:tips', 'halfset:wish', 'halfset:problems', 'halfset:backup', 'halfset:quiet', 'halfset:live', 'halfset:live:pts', 'halfset:live:tail'].forEach(k => localStorage.removeItem(k)); for (let i = 0; localStorage.getItem(`halfset:live:${i}`) !== null; i++) localStorage.removeItem(`halfset:live:${i}`); } catch {} try { [...KEPT, SEAL, ...KEPT.map(k => `${K.bad}:${k}`)].forEach(k => localStorage.removeItem(k)); for (const k of Object.keys(sealed)) if (k !== 'v') delete sealed[k]; held.clear(); } catch {} pastEats = []; put(fresh()); };
 
 export const allExercises = (lib: Lib): Exercise[] => (Object.keys(lib.custom).length ? [...EXERCISES, ...Object.values(lib.custom)] : EXERCISES);
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);

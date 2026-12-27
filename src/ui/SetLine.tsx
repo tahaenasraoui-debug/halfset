@@ -1,9 +1,10 @@
-import { memo, useRef, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
 import type { Kind } from '../data/exercises';
 import { BOUNDS, cleanNum, EXTRA, extraOf, markOf, tidyNum, type Extra, type SetRow } from '../lib/log';
 import { fromUnit, toUnit } from '../lib/store';
 import { Btn, Chip, Icon, Input, T } from './kit';
+import { NATIVE, OUT, useCalm } from './motion';
 import { useTheme } from './theme';
 
 /** On very narrow screens the number still has to fit whole, so everything around it gives way. */
@@ -17,6 +18,12 @@ function Num({ value, max, dec, label, onSave, onEmpty, placeholder }: { onEmpty
   // Saved on every key, so ticking a set right after typing never logs the old number.
   return <Input numeric label={label} max={7} value={txt} placeholder={placeholder} onChange={s => { const c = tidyNum(s, max, dec); setTxt(c); onSave(cleanNum(c, max, dec)); }} onBlur={() => { setTxt(show(value)); if (value === null) onEmpty(); }} style={{ flex: 1, minWidth: 0, textAlign: 'center', paddingHorizontal: size < 20 ? 1 : 4, fontSize: size }} />;
 }
+/** The check mark lands when a set is ticked by hand. Only that one row pays for it. */
+function Pop({ children }: { children: ReactNode }) {
+  const calm = useCalm(), [x] = useState(() => new Animated.Value(calm ? 1 : 0.6));
+  useEffect(() => { const a = Animated.timing(x, { toValue: 1, duration: 140, easing: OUT, useNativeDriver: NATIVE }); a.start(); return () => a.stop(); }, [x]);
+  return <Animated.View style={{ transform: [{ scale: x }] }}>{children}</Animated.View>;
+}
 export const KIND_LABEL: Record<Kind, (u: string) => string> = { load: u => u, body: u => `+${u}`, assist: u => `help ${u}`, hold: u => `+${u}` };
 
 /** "80 kg x 8", "+10 kg x 8", "20 kg help x 8", "12 reps" */
@@ -29,14 +36,14 @@ export const SetLine = memo(function SetLine({ row, n, kind, unit, name, extras,
   const id = row.warm ? `${name} warm-up` : extra ? `${name} ${EXTRA[extra].name.toLowerCase()} after set ${n}` : `${name} set ${n}`;
   const pick = (f: () => void) => { setOpen(false); f(); };
   const can = (row.r ?? 0) > 0 && (kind !== 'load' || row.w !== null);
-  const [why, setWhy] = useState(false);
-  const tick = () => { if (!can) return setWhy(true); const now = Date.now(); if (now - last.current < 400) return; last.current = now; lost.current = false; onTick(); };
+  const [why, setWhy] = useState(false), [hit, setHit] = useState(false), check = <Icon name="checkmark" size={26} color={row.done ? (t.dark ? '#1A0A08' : '#FFFFFF') : t.ink} />;
+  const tick = () => { if (!can) return setWhy(true); const now = Date.now(); if (now - last.current < 400) return; last.current = now; lost.current = false; setHit(!row.done); onTick(); };
   return (
     <View style={{ gap: 8 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: col.gap }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${id}, set type`} aria-expanded={open} onPress={() => setOpen(!open)} style={{ width: col.n, height: 48, alignItems: 'center', justifyContent: 'center' }}><T k="num" c={markOf(row) ? t.hot : t.mute}>{markOf(row) || n}</T></Pressable>
       <Num label={`${id} weight`} placeholder={kind === 'load' ? '–' : 'BW'} value={toUnit(row.w, unit)} max={unit === 'lb' ? 2204 : BOUNDS.w} dec={2} onSave={x => save({ w: fromUnit(x, unit) })} onEmpty={() => { if (kind === 'load') empty(); }} />
       <Num label={`${id} ${kind === 'hold' ? 'seconds' : 'reps'}`} placeholder="0" value={row.r} max={kind === 'hold' ? BOUNDS.hold : BOUNDS.r} dec={0} onSave={r => save({ r })} onEmpty={empty} />
-      <Pressable accessibilityRole="checkbox" accessibilityLabel={`${id} done`} aria-checked={row.done} aria-disabled={!can} onPress={tick} style={({ pressed }) => ({ width: col.tick, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: row.done ? t.hot : t.ink, backgroundColor: row.done ? t.hot : 'transparent', opacity: can ? (pressed ? 0.6 : 1) : 0.3 })}><Icon name="checkmark" size={26} color={row.done ? (t.dark ? '#1A0A08' : '#FFFFFF') : t.ink} /></Pressable>
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={`${id} done`} aria-checked={row.done} aria-disabled={!can} onPress={tick} style={({ pressed }) => ({ width: col.tick, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: row.done ? t.hot : t.ink, backgroundColor: row.done ? t.hot : 'transparent', opacity: can ? (pressed ? 0.6 : 1) : 0.3 })}>{hit && row.done ? <Pop>{check}</Pop> : check}</Pressable>
     </View>
     {why && !can && <T k="med" live>{kind === 'load' && row.w === null ? 'Enter the weight first.' : `Enter the ${kind === 'hold' ? 'seconds' : 'reps'} first.`}</T>}
     {open && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', paddingBottom: 4 }}>
