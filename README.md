@@ -64,7 +64,11 @@ Parts you switch off don't count against you. One huge session won't grow a musc
 
 ## Run it
 
+You need [Node.js](https://nodejs.org/) 22.13 or newer.
+
 ```bash
+git clone https://github.com/tahaenasraoui-debug/halfset.git
+cd halfset
 npm install
 ```
 
