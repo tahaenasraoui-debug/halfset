@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { BOUNDS, cleanNum, cleanText } from '../../lib/log';
 import { isRest, LIMITS, type PlanDay, type PlanItem } from '../../lib/plan';
-import { defaultItem, editDays, shift, swapEverywhere, without } from '../../lib/session';
+import { inPlaceOf, defaultItem, editDays, shift, swapEverywhere, without } from '../../lib/session';
 import { useStore } from '../../lib/store';
 import { getEx, volumeOf, fmt } from '../../lib/volume';
 import { GROUPS } from '../../data/muscles';
@@ -41,7 +41,7 @@ export default function Day() {
         })}
         <Btn kind="line" icon="add" label="Add exercise" disabled={d.items.length >= LIMITS.items} onPress={() => setSheet('add')} />
       </Screen>
-      <Picker open={sheet !== null} swap={typeof sheet === 'number' ? d.items[sheet]?.ex : null} onClose={() => setSheet(null)} onPick={id => (sheet === 'add' ? up(x => ({ ...x, items: [...x.items, defaultItem(id)] })) : typeof sheet === 'number' && (setAlso([d.items[sheet].ex, id]), item(sheet, { ...defaultItem(id), sets: d.items[sheet].sets, link: d.items[sheet].link })))} />
+      <Picker open={sheet !== null} swap={typeof sheet === 'number' ? d.items[sheet]?.ex : null} onClose={() => setSheet(null)} onPick={id => (sheet === 'add' ? up(x => ({ ...x, items: [...x.items, defaultItem(id)] })) : typeof sheet === 'number' && (setAlso([d.items[sheet].ex, id]), item(sheet, { ...inPlaceOf(d.items[sheet], id), link: d.items[sheet].link })))} />
     </>
   );
 }

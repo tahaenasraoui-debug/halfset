@@ -1,76 +1,108 @@
-# Halfset
+<div align="center">
 
-A lifting log that counts weekly volume properly and moves it between splits. See [SPEC.md](SPEC.md) for the decisions behind it.
+<img src="docs/banner.png" alt="Halfset. Six muscle figures in a row, each in a different pose and bigger than the last: cat, dog, seal, black bear, brown bear and polar bear." width="100%">
 
-## Try it
+**One log for lifting, calisthenics, running, food and sleep.**<br>
+Free. No ads. No account. Works offline. For Android and iPhone.
 
-In a browser: `npx expo start --web`
+[What it does](#what-it-does) · [The animals](#from-cat-to-polar-bear) · [Trailer](#trailer) · [Run it](#run-it) · [Credits](#credits)
 
-On a phone you need a development build, because the screenshot reader is native code and is not part of Expo Go:
+</div>
 
-1. `npx eas-cli@latest login`
-2. `npx eas-cli@latest build --profile development --platform android` (or `ios`, which needs a paid Apple developer account)
-3. Install the build, then run `npx expo start`
+<br>
 
-## Accounts and sync (optional)
+## He dances
 
-The app works fully without a server. If `EXPO_PUBLIC_API_URL` is not set when you build, there is no account screen.
+<img src="docs/dance.gif" alt="The figure dances through disco, running man, chicken, squat kicks and a Slav squat while he grows" width="100%">
 
-Try it on this computer, in two terminals. The server prints its emails instead of sending them:
+Your stats are a guy made of your own training. Muscles grow when you train them week after week, and only then. He knows **9 dances and 6 poses**. Tap him for the next one.
 
-1. `ALLOW_ORIGINS=http://localhost:8081 node server/main.ts` (Node 26 or newer, nothing to install)
-2. `EXPO_PUBLIC_API_URL=http://localhost:8787 npx expo start --web`
+## From cat to polar bear
 
-Put it online:
+| <img src="assets/muscles/face-0.png" width="96" alt=""> | <img src="assets/muscles/face-1.png" width="96" alt=""> | <img src="assets/muscles/face-2.png" width="96" alt=""> | <img src="assets/muscles/face-3.png" width="96" alt=""> | <img src="assets/muscles/face-4.png" width="96" alt=""> | <img src="assets/muscles/face-5.png" width="96" alt=""> |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Cat** | **Dog** | **Seal** | **Black bear** | **Brown bear** | **Polar bear** |
+| day one | 12% | 28% | 46% | 64% | 82% |
 
-1. Get a small Linux machine with Docker, a domain that points to it, and an email service that accepts `{ from, to, subject, text }` with a bearer key, such as Resend.
-2. In `server/`, make a file called `.env` with `DOMAIN`, `DATA_KEY` (from `openssl rand -base64 32`), `MAIL_URL`, `MAIL_KEY`, `MAIL_FROM` and `CONTACT`.
-3. `docker compose up -d`. Caddy gets the certificate by itself.
-4. Build the app with `EXPO_PUBLIC_API_URL=https://your-domain`.
+The percentage is the average of everything you use:
 
-Keep a copy of `DATA_KEY` away from the server. Without it nobody can read the saved data, you included. Back up the `data` volume, and store those backups apart from the key.
+| You do this | He gets this |
+|---|---|
+| Lift every week | Bigger, redder muscles, each one from its own sets |
+| Learn skills | A new bandana color |
+| Run | Lungs that fill up |
+| Sleep | A brain that lights up |
+| Eat near your own target | A stomach that glows. Eating far too little never counts |
 
-How it is protected: Argon2id password hashes, sign-in keys stored only as hashes, training data encrypted with AES-256-GCM, the same answer whether or not an email has an account, limits on guessing that never lock out the owner, single-use codes tied to whoever asked for them, a ceiling on memory per upload, and account deletion in the app and at `/delete-account`. `test/server.test.ts` attacks each of these.
+Parts you switch off don't count against you. One huge session won't grow a muscle, and a week off won't take your animal away.
 
-## Website
+## What it does
 
-`site/` holds the homepage, the company pages and the browser version of the app at `/app`. No framework and no trackers. The numbers on it are asked from the app's own planner at build time.
+<img src="docs/screens-1.png" alt="Four screens: the stats page, logging a workout, the skill tree and the food day" width="100%">
 
-1. Fill in `site/company.json`: domain, company or your name, address, country, support email. `tipUrl` is the link behind "Leave a tip", `iosUrl` and `androidUrl` appear once the apps are in the stores. Set `accounts` to false if you publish without the server.
-2. `node site/build.mjs --release` writes `site/dist` and refuses while anything needed is blank. Needs Python with Pillow and fontTools, and ffmpeg.
-3. `node site/serve.mjs` shows it on this computer with the real security headers.
-4. `docker compose up -d` in `server/` serves the site, the app and the accounts from one domain.
+**Lifting.** One tap per set. A pulldown is one set for your lats and half a set for your biceps, and the weekly count shows it. There are 375 exercises, including the ones other apps forget, such as Kelso shrugs and supinations.
 
-Trailers are in `trailer/`. When you post one, add: 3D body from Z-Anatomy and BodyParts3D, CC BY-SA 4.0.
+**Same volume, different split.** Switch between 48 splits, or make your own, and every muscle keeps its weekly sets to within one set.
 
-## Check it
+**Calisthenics.** Skill trees for pull, push, core and legs, or your own path.
 
-- `npm test`: volume maths, the 1 set limit on every split, importers, sync merging and the server
-- `npm run typecheck`
-- `npx expo export -p web --output-dir /tmp/web && node test/e2e.mjs /tmp/web /tmp/shots`: full walkthrough in a phone-sized Chrome
+**Running.** GPS with the screen locked, pace, splits and a street map. Save the map of an area and it works without a signal.
 
-- `EXPO_PUBLIC_API_URL=http://localhost:8787 npx expo export -p web --output-dir /tmp/web2 && node test/e2e2.mjs /tmp/web2 /tmp/shots2`: split creator, logging extras, history import and an account on two phones
-- `node site/serve.mjs 8090`, then `node test/site.mjs http://localhost:8090 /tmp/site-shots`: every page of the website at four sizes, and the web app under `/app`
-- `node test/e2e3.mjs /tmp/web2 /tmp/shots3`: everything the test personas broke once
+**Food.** 7,448 foods stored on the phone with their macros, vitamins and minerals, plus a barcode scanner.
 
-## Where things are
+**Sleep.** Enter when you went to bed and when you got up. You see your average against your target.
 
-- `src/data`: exercises, movement patterns, muscles, splits. Adding a lift is one line in `exercises.ts`.
-- `src/lib`: volume, split switching, logging, screenshot reading, storage. No interface code.
-- `src/app`: screens
-- `server`: accounts and sync. One process, one SQLite file, no packages.
-- `modules/text-reader`: on-device text recognition for iPhone and Android
-- `public/ocr`: the browser version of the reader. Not part of the phone apps.
+**Moving in from another app.** Import your history, or take a screenshot of your old program. It is read on your phone, not on a server.
 
-## Before release
+<img src="docs/screens-2.png" alt="Four more screens: the lungs, a finished run, weekly volume and sleep" width="100%">
 
-- Everything is free. If you want tips inside the phone apps, they have to go through Apple's and Google's own payments. Until then `src/app/support.tsx` shows the tip link in the browser only.
-- Have someone qualified read the privacy text in `server/pages.ts` (served at `/privacy`), then link it in Settings and both store listings. Fill in Apple's privacy labels and Google's Data safety form, including accounts, body weight and what Google ML Kit sends on Android.
-- Test on a real iPhone and Android phone: the 3D body, the screenshot reader, haptics, backup and restore, "Delete all data", and network traffic.
-- Give Google the `/delete-account` address in the Data safety form.
-- Run the server behind its real domain once and check the emails arrive. The Docker files have not been run yet.
-- Check that the name and `app.halfset.log` are free to use.
+## Trailer
 
-## 3D model
+[**Wide, for YouTube**](trailer/halfset-horizontal.mp4) · [**Tall, for TikTok and Reels**](trailer/halfset-vertical.mp4)
 
-`assets/model/body.glb` is CC BY-SA 4.0. Keep `assets/model/ATTRIBUTION.txt` and the credits in Settings. If you change the file, share the changed file under the same licence.
+30 seconds, drawn from the real app. The funk and hard-bass tune is original too: [`tools/trailer/music.py`](tools/trailer/music.py) writes it from nothing.
+
+## Run it
+
+```bash
+npm install
+```
+
+```bash
+npx expo start --web
+```
+
+That is enough to try it in a browser. The phone builds, the optional sync server, the website and all the tests are explained in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+<details>
+<summary><b>How it is built</b></summary>
+<br>
+
+| Folder | What is in it |
+|---|---|
+| `src/data` | Exercises, muscles, splits, skill trees, foods |
+| `src/lib` | Volume maths, split switching, runs, food, sleep, growth, sync |
+| `src/app`, `src/ui` | Screens and the 3D body. `rig.ts` has his joints, `moves.ts` his dances |
+| `server` | Optional accounts and encrypted sync: one process, one SQLite file, no packages |
+| `site` | The website, without a framework or trackers |
+| `tools` | Makes the food list, body pictures, screenshots, trailers and this page's art |
+
+Expo, React Native, TypeScript and three.js.
+
+</details>
+
+<details>
+<summary><b>What still needs a real phone</b></summary>
+<br>
+
+GPS outdoors, recording with the screen locked, offline maps, the barcode camera and the speed of the 3D body have not been confirmed on a phone yet. Nothing has been tried on an iPhone.
+
+</details>
+
+## Private by default
+
+Your log stays on your phone. Two things ask the internet, and only when you use them: a scanned barcode is looked up at Open Food Facts, and the street map comes from OpenFreeMap. There are no trackers and no ads. An account is optional, only for using two phones, and what it saves is encrypted on the server.
+
+## Credits
+
+The 3D body comes from Z-Anatomy and BodyParts3D, CC BY-SA 4.0. The full notice is in [ATTRIBUTION.txt](assets/model/ATTRIBUTION.txt). Changes: simplified, given joints, and the head swapped for an animal's. Foods come from USDA SR Legacy, barcodes from Open Food Facts (ODbL), and maps from OpenStreetMap contributors through OpenFreeMap. The research behind the numbers is listed in the app under "Where the numbers come from".

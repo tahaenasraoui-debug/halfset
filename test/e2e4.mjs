@@ -1,10 +1,10 @@
 // node test/e2e4.mjs <web export> <screenshot folder>
 // Fourth walkthrough: throwing a workout away, moving a workout or run to another day, and routines written as "3 x Name".
-import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs';
+import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs'; import { goTab } from './nav.mjs';
 const [dir, out] = process.argv.slice(2); mkdirSync(out, { recursive: true }); await serve(dir, 8127); const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), U = 'http://localhost:8127', DAY = 86400000;
 let fails = 0; const errs = [], ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
-const btn = n => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first(), hit = async n => { await p.waitForTimeout(480); await btn(n).click(); }, tab = async n => { await p.waitForTimeout(200); await p.getByRole('tab', { name: n }).filter({ visible: true }).last().click(); }, shot = n => p.screenshot({ path: `${out}/${n}.png` });
+const btn = n => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first(), hit = async n => { await p.waitForTimeout(480); await btn(n).click(); }, tab = async n => { await p.waitForTimeout(200); await goTab(p, n); }, shot = n => p.screenshot({ path: `${out}/${n}.png` });
 const st = () => p.evaluate(() => ({ ...JSON.parse(localStorage['halfset:state']), sessions: JSON.parse(localStorage['halfset:sessions'] ?? '[]'), runs: JSON.parse(localStorage['halfset:runs'] ?? '[]') })), days = (a, b_) => Math.round((a - b_) / DAY);
 const log = async () => { await p.getByLabel(/set 1 weight$/).filter({ visible: true }).first().fill('60'); await p.waitForTimeout(100); await p.getByRole('checkbox').filter({ visible: true }).first().click(); await p.waitForTimeout(200); };
 try {

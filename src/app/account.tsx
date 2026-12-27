@@ -15,7 +15,7 @@ function Enter() {
   const t = useTheme(), [why] = useState(takeNote), [ticket, setTicket] = useState(''), [ok1, setOk1] = useState(false), [mix, setMix] = useState<'' | 'keep' | 'clean'>('');
   const [mode, setMode] = useState<Mode>(/^(You were|Signed out)/.test(why) ? 'in' : 'new'), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [code, setCode] = useState(''), [msg, setMsg] = useState(why), [busy, setBusy] = useState(false);
   // Someone else's log may still be on this phone. It never moves into another account unasked.
-  const mine = email.trim().toLowerCase(), other = !!owner() && mine.includes('@') && owner() !== mine && [get().sessions, get().weights, get().runs, get().mine, Object.keys(get().lib.custom), get().plan ? [1] : []].some(x => x.length > 0), clean = other && mix === 'clean';
+  const mine = email.trim().toLowerCase(), other = !!owner() && mine.includes('@') && owner() !== mine && [get().sessions, get().weights, get().runs, get().mine, get().eats, get().sleeps, get().trees, Object.keys(get().lib.custom), get().plan ? [1] : []].some(x => x.length > 0), clean = other && mix === 'clean';
   const to = (m: Mode, note = '') => { setMode(m); setMsg(note); setCode(''); };
   const run = async (f: () => Promise<unknown>) => { if (busy) return; setBusy(true); setMsg(''); try { await f(); } catch (e) { setMsg(say(e)); } finally { setBusy(false); } };
   const inn = async (f: Promise<void>) => { await f; await sync().catch(() => {}); };
@@ -36,7 +36,7 @@ function Enter() {
       {!!msg && <T k="med" live>{msg}</T>}
       {mode === 'in' && <Btn kind="text" label="Forgot password" onPress={() => to('forgot')} style={{ alignSelf: 'flex-start' }} />}
       {codes && <Btn kind="text" label="No email? Go back" onPress={() => to(mode === 'code' ? 'new' : 'forgot')} style={{ alignSelf: 'flex-start' }} />}
-      {mode === 'new' && <><Pressable accessibilityRole="checkbox" aria-checked={ok1} onPress={() => setOk1(!ok1)} style={{ flexDirection: 'row', gap: 12, minHeight: 48, alignItems: 'center' }}><Icon name={ok1 ? 'checkbox' : 'square-outline'} color={ok1 ? t.hot : t.ink} /><View style={{ flex: 1 }}><T>I agree that Halfset stores my training, body weight and notes online. They can say something about my health.</T></View></Pressable><T k="mute">Your email, workouts, runs, body weight and splits are stored on the Halfset server, encrypted there. The server can open them, so this is not end-to-end encryption. You can delete everything at any time.</T><Btn kind="text" icon="open-outline" label="Privacy" onPress={() => { Linking.openURL(`${SITE}/privacy`).catch(() => {}); }} style={{ alignSelf: 'flex-start' }} /></>}
+      {mode === 'new' && <><Pressable accessibilityRole="checkbox" aria-checked={ok1} onPress={() => setOk1(!ok1)} style={{ flexDirection: 'row', gap: 12, minHeight: 48, alignItems: 'center' }}><Icon name={ok1 ? 'checkbox' : 'square-outline'} color={ok1 ? t.hot : t.ink} /><View style={{ flex: 1 }}><T>I agree that Halfset stores my training, food, sleep, body weight and notes online. They can say something about my health.</T></View></Pressable><T k="mute">Your email, workouts, runs, food, sleep, body weight and splits are stored on the Halfset server, encrypted there. The server can open them, so this is not end-to-end encryption. You can delete everything at any time.</T><Btn kind="text" icon="open-outline" label="Privacy" onPress={() => { Linking.openURL(`${SITE}/privacy`).catch(() => {}); }} style={{ alignSelf: 'flex-start' }} /></>}
     </Screen>
   );
 }

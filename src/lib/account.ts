@@ -1,3 +1,4 @@
+import { dropMaps } from './mapFiles';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { adopt, get, useStore, useTraining, wipe } from './store';
@@ -42,7 +43,7 @@ async function call(method: string, path: string, body?: unknown, head: Record<s
 }
 const DEVICE = Platform.OS === 'ios' ? 'iPhone' : Platform.OS === 'android' ? 'Android phone' : 'Browser';
 const enter = async (data: any, clean: boolean) => { if (typeof data?.token !== 'string' || typeof data?.email !== 'string') throw new Error('server'); await saveToken(data.token); const back = !clean && owner() === data.email;
-  if (clean) wipe();
+  if (clean) { wipe(); dropMaps(); }
   try { localStorage.setItem(OWNER, data.email); } catch {}
   // On a new phone the split saved online wins. Someone signing in again keeps what they changed meanwhile.
   put({ email: data.email, at: 0, ...(back ? {} : { fresh: true }) }); };
@@ -60,7 +61,7 @@ export const removeDevice = (id: string) => call('DELETE', `/v1/devices/${encode
 export async function syncAll() { if (busy) await busy.catch(() => {}); for (let i = 0; i < 4; i++) { await sync(); if (get() === sent) return; } throw new Error('busy'); }
 /** Signs out here even when the server cannot be reached. `clean`: the log goes from this phone too, at once. */
 export const forget = async (clean = false) => { if (clean) try { localStorage.removeItem(OWNER); } catch {} const told = call('POST', '/v1/signout').then(() => true, () => false);
-  if (clean) { note = 'Signed out. The log is deleted from this phone.'; put(null); wipe(); await told; } else { const ok = await Promise.race([told, new Promise<boolean>(r => setTimeout(() => r(false), 4000))]); note = `Signed out. Your log is still on this phone.${ok ? '' : ' The server could not be reached, so this phone may still show as signed in on your other devices.'}`; put(null); }
+  if (clean) { note = 'Signed out. The log is deleted from this phone.'; put(null); wipe(); dropMaps(); await told; } else { const ok = await Promise.race([told, new Promise<boolean>(r => setTimeout(() => r(false), 4000))]); note = `Signed out. Your log is still on this phone.${ok ? '' : ' The server could not be reached, so this phone may still show as signed in on your other devices.'}`; put(null); }
   await dropToken(); };
 export const deleteAccount = async (password: string) => { await call('DELETE', '/v1/account', { password }); note = 'Your account is deleted. Your log is still on this phone.'; await dropToken(); put(null); };
 
@@ -86,7 +87,7 @@ async function run() {
 }
 /** Syncs when the app opens, comes back, or something was saved. Never during a workout. */
 export function useAutoSync() {
-  const d = useStore('sessions', 'runs', 'weights', 'mine', 'stamp'), a = useAccount(), on = HAS_SERVER && !!a, open = useTraining();
+  const d = useStore('sessions', 'runs', 'weights', 'mine', 'eats', 'foods', 'sleeps', 'trees', 'stamp'), a = useAccount(), on = HAS_SERVER && !!a, open = useTraining();
   useEffect(() => {
     if (!on) return;
     const go = () => { if (!get().active) sync().catch(() => {}); };
@@ -95,5 +96,5 @@ export function useAutoSync() {
   useEffect(() => {
     if (!on || open || get() === sent) return;
     const t = setTimeout(() => { if (get() !== sent && !get().active) sync().catch(() => {}); }, 4000); return () => clearTimeout(t);
-  }, [on, open, d.sessions, d.runs, d.weights, d.mine, d.stamp]);
+  }, [on, open, d.sessions, d.runs, d.weights, d.mine, d.eats, d.foods, d.sleeps, d.trees, d.stamp]);
 }

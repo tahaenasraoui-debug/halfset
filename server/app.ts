@@ -14,7 +14,7 @@ export interface Options {
 }
 const zip = promisify(gzip), unzip = promisify(gunzip);
 const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-export const RULES = { idle: 90 * DAY, life: 365 * DAY, code: 15 * MIN, tries: 5, /** Ten years of daily training fit in this. */ doc: 4 * 1024 * 1024, parts: 300_000, small: 4096, unzipped: 16 * 1024 * 1024, /** Wrong or right, per hour, from networks the owner never used. High, so that shutting someone out takes hundreds of addresses. */ guesses: 1000, /** Most that half-sent uploads, or half-read downloads, may hold in memory. */ held: 64 * 1024 * 1024 };
+export const RULES = { idle: 90 * DAY, life: 365 * DAY, code: 15 * MIN, tries: 5, /** Ten years of daily training and about 14 foods a day fit in this. */ doc: 16 * 1024 * 1024, parts: 500_000, small: 4096, unzipped: 24 * 1024 * 1024, /** Wrong or right, per hour, from networks the owner never used. High, so that shutting someone out takes hundreds of addresses. */ guesses: 1000, /** Most that half-sent uploads, or half-read downloads, may hold in memory. */ held: 64 * 1024 * 1024 };
 class Fail extends Error { status: number; code: string; wait?: number; constructor(status: number, code: string, wait?: number) { super(code); this.status = status; this.code = code; this.wait = wait; } }
 
 const sha = (x: string) => createHash('sha256').update(x).digest('hex');

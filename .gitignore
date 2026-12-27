@@ -55,3 +55,6 @@ site/.app/
 *.apk
 *.aab
 modules/*/android/build/
+
+# trailer in the making
+trailer/work/

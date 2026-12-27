@@ -7,9 +7,15 @@ import { PATTERNS } from '../data/patterns';
 import { GROUP_BY_ID, MUSCLES } from '../data/muscles';
 import { DAY_NAME, dayGroups, type Split } from '../data/splits';
 import { BOUNDS, cleanText, EXTRA, extraOf, type Run, type Session, type Weigh } from './log';
+import { FLOOR, NO_AIMS, pack, unpackN, type Aims, type Eat, type Food } from './food';
 import { LIMITS, nextTraining, type Plan } from './plan';
+import { LONGEST, type Night } from './sleep';
 import type { Lib } from './volume';
 
+/** A skill path someone made. */
+export interface Tree { id: string; name: string; steps: { ex: string; target: number }[]; at: number }
+export const AREAS = ['skills', 'run', 'food', 'sleep'] as const;
+export type Area = (typeof AREAS)[number];
 export interface State {
   v: 1; unit: 'kg' | 'lb'; plan: Plan | null; undo: Plan | null; active: Session | null;
   lib: Lib; runTimer: number | null; lastSet: number | null;
@@ -18,14 +24,16 @@ export interface State {
   /** A stopped run that is not saved yet, in seconds. */ runStop: number | null; /** Distance unit for runs. Follows the weight unit until it is picked. */ distUnit: 'km' | 'mi' | null;
   /** Lighter sessions still to go. */ light: number;
   /** The last version of each split used, so going back brings back what was changed by hand. Stays on this phone. */ past: Record<string, Plan>;
+  /** Own, scanned and combined foods. */ foods: Food[]; sleeps: Night[]; /** Went to bed at. Stays on this phone. */ bed: number | null; aims: Aims; trees: Tree[]; /** Parts of the app switched off. */ hide: Area[]; /** The bandana picked by hand, by its place in the list. */ wear: number | null; /** The animal reached so far, 0 to 5. Never goes down. */ tier: number;
   /** For sync: when the split or settings last changed, when each item was edited, and what was deleted. */
   stamp: number; mod: Record<string, number>; gone: Record<string, number>;
 }
 export const MAX_MINE = 20;
-export interface Data extends State { sessions: Session[]; runs: Run[] }
-const fresh = (): Data => ({ v: 1, unit: 'kg', plan: null, undo: null, active: null, lib: { custom: {}, credits: {} }, runTimer: null, lastSet: null, mine: [], weights: [], restSec: 0, runStop: null, distUnit: null, light: 0, past: {}, stamp: 0, mod: {}, gone: {}, sessions: [], runs: [] });
+export interface Data extends State { sessions: Session[]; runs: Run[]; eats: Eat[] }
+const LISTS = ['sessions', 'runs', 'weights', 'mine', 'foods', 'sleeps', 'trees', 'eats'] as const;
+const fresh = (): Data => ({ v: 1, unit: 'kg', plan: null, undo: null, active: null, lib: { custom: {}, credits: {} }, runTimer: null, lastSet: null, mine: [], weights: [], restSec: 0, runStop: null, distUnit: null, light: 0, past: {}, foods: [], sleeps: [], bed: null, aims: NO_AIMS, trees: [], hide: [], wear: null, tier: 0, stamp: 0, mod: {}, gone: {}, sessions: [], runs: [], eats: [] });
 
-const K = { state: 'halfset:state', sessions: 'halfset:sessions', runs: 'halfset:runs', bad: 'halfset:unreadable' };
+const K = { state: 'halfset:state', sessions: 'halfset:sessions', runs: 'halfset:runs', eats: 'halfset:eats', bad: 'halfset:unreadable' };
 const isObj = (x: unknown): x is Record<string, any> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const n = (x: unknown, lo: number, hi: number, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
 const nn = (x: unknown, hi: number) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.min(hi, x) : null);
@@ -78,18 +86,26 @@ function safeLib(l: unknown): Lib {
   for (const [id, c] of Object.entries(isObj(l.credits) ? l.credits : {})) if (okId(id)) out.credits[id] = cr(c);
   return out;
 }
+const packed = (x: unknown) => (typeof x === 'string' && x.length < 600 ? pack(unpackN(x)) : '');
+const safeEat = (e: unknown): Eat | null => (isObj(e) && okId(e.id) && e.id && nn(e.at, MAX_AT) ? { id: e.id, at: e.at, name: str(e.name, 120).trim() || 'Food', g: nn(e.g, 20000) ?? 0, amt: str(e.amt, 80), n: packed(e.n), ...(okId(e.ref) && e.ref ? { ref: e.ref } : {}) } : null);
+const safeFood = (f: unknown): Food | null => (isObj(f) && okId(f.id) && f.id ? { id: f.id, name: str(f.name, 120).trim() || 'Food', n: packed(f.n), at: nn(f.at, MAX_AT) ?? 0, por: (Array.isArray(f.por) ? f.por : []).filter((p: unknown) => Array.isArray(p) && typeof p[0] === 'string' && typeof p[1] === 'number' && p[1] > 0 && p[1] <= 20000).slice(0, 8).map((p: [string, number]) => [str(p[0], 60), p[1]] as [string, number]), ...(typeof f.code === 'string' && /^\d{6,14}$/.test(f.code) ? { code: f.code } : {}), ...(f.meal === true ? { meal: true as const } : {}) } : null);
+const safeNight = (s: unknown): Night | null => (isObj(s) && okId(s.id) && s.id && nn(s.at, MAX_AT) && nn(s.up, MAX_AT) && s.up > s.at && s.up - s.at <= LONGEST ? { id: s.id, at: s.at, up: s.up } : null);
+const safeTree = (x: unknown): Tree | null => { if (!isObj(x) || !okId(x.id) || !x.id || !Array.isArray(x.steps)) return null; const steps = x.steps.filter((s: unknown) => isObj(s) && okId(s.ex) && s.ex && typeof s.target === 'number' && s.target >= 1).slice(0, 20).map((s: any) => ({ ex: s.ex as string, target: Math.round(n(s.target, 1, BOUNDS.hold, 5)) })); return steps.length ? { id: x.id, name: str(x.name, BOUNDS.name).trim() || 'My path', steps, at: nn(x.at, MAX_AT) ?? 0 } : null; };
+export const AIM = { kcal: [FLOOR, 9000], protein: [20, 500], carbs: [10, 1500], fat: [10, 500] } as const;
+const old = (x: unknown, k: keyof typeof AIM) => (typeof x === 'number' && x >= AIM[k][0] && x <= AIM[k][1] ? Math.round(x) : null);
+const safeAims = (a: unknown): Aims => { const o = isObj(a) ? a : {}, v = (k: keyof typeof AIM) => (typeof o[k] === 'number' && o[k] >= AIM[k][0] && o[k] <= AIM[k][1] ? Math.round(o[k]) : null); return { kcal: v('kcal'), protein: v('protein'), carbs: v('carbs'), fat: v('fat'), sleep: Math.round(n(o.sleep, 5, 12, 8) * 4) / 4, ...(Array.isArray(o.was) && o.was.length ? { was: some(o.was, w => (isObj(w) && nn(w.to, MAX_AT) ? { to: w.to as number, kcal: old(w.kcal, 'kcal'), protein: old(w.protein, 'protein'), sleep: Math.round(n(w.sleep, 5, 12, 8) * 4) / 4 } : null)).sort((x, y) => x.to - y.to).slice(-100) } : {}) }; };
 const some = <T,>(a: unknown, f: (x: unknown) => T | null): T[] => (Array.isArray(a) ? a.map(f).filter((x): x is T => x !== null) : []);
 export function safeData(raw: unknown): Data {
   const d = fresh();
   if (!isObj(raw)) return d;
-  return { ...d, unit: raw.unit === 'lb' ? 'lb' : 'kg', plan: safePlan(raw.plan), undo: safePlan(raw.undo), active: safeSession(raw.active), lib: safeLib(raw.lib), runTimer: nn(raw.runTimer, 1e14) || null, lastSet: nn(raw.lastSet, 1e14) || null, mine: some(raw.mine, safeSplit).slice(0, 200), weights: some(raw.weights, safeWeigh).slice(-5000), restSec: Math.round(n(raw.restSec, 0, 600, 0)), runStop: nn(raw.runStop, BOUNDS.runSec) || null, distUnit: raw.distUnit === 'km' || raw.distUnit === 'mi' ? raw.distUnit : null, light: Math.round(n(raw.light, 0, 28, 0)), past: Object.fromEntries(Object.entries(isObj(raw.past) ? raw.past : {}).filter(([k]) => okId(k)).slice(-12).flatMap(([k, p]) => { const x = safePlan(p); return x ? [[k, x]] : []; })), stamp: n(raw.stamp, 0, MAX_AT, 0), mod: times(raw.mod), gone: times(raw.gone), sessions: some(raw.sessions, safeSession), runs: some(raw.runs, safeRun) };
+  return { ...d, unit: raw.unit === 'lb' ? 'lb' : 'kg', plan: safePlan(raw.plan), undo: safePlan(raw.undo), active: safeSession(raw.active), lib: safeLib(raw.lib), runTimer: nn(raw.runTimer, 1e14) || null, lastSet: nn(raw.lastSet, 1e14) || null, mine: some(raw.mine, safeSplit).slice(0, 200), weights: some(raw.weights, safeWeigh).slice(-5000), restSec: Math.round(n(raw.restSec, 0, 600, 0)), runStop: nn(raw.runStop, BOUNDS.runSec) || null, distUnit: raw.distUnit === 'km' || raw.distUnit === 'mi' ? raw.distUnit : null, light: Math.round(n(raw.light, 0, 28, 0)), past: Object.fromEntries(Object.entries(isObj(raw.past) ? raw.past : {}).filter(([k]) => okId(k)).slice(-12).flatMap(([k, p]) => { const x = safePlan(p); return x ? [[k, x]] : []; })), foods: some(raw.foods, safeFood).slice(-3000), sleeps: some(raw.sleeps, safeNight).slice(-8000), bed: nn(raw.bed, MAX_AT) || null, aims: safeAims(raw.aims), trees: some(raw.trees, safeTree).slice(0, 60), hide: AREAS.filter(x => Array.isArray(raw.hide) && raw.hide.includes(x)), wear: Number.isInteger(raw.wear) && raw.wear >= 0 && raw.wear < 20 ? raw.wear : null, tier: Math.round(n(raw.tier, 0, 5, 0)), stamp: n(raw.stamp, 0, MAX_AT, 0), mod: times(raw.mod), gone: times(raw.gone), sessions: some(raw.sessions, safeSession), runs: some(raw.runs, safeRun), eats: some(raw.eats, safeEat).slice(-60000) };
 }
 
 /** Damaged text that could not be copied yet. Its place on the disk is not written over until it is. */
 const held = new Map<string, string>();
 const read = (k: string): unknown => { const t = globalThis.localStorage?.getItem(k); if (!t) return undefined; try { return JSON.parse(t); } catch { try { localStorage.setItem(`${K.bad}:${k}`, t); } catch { held.set(k, t); } return undefined; } };
 let data: Data = fresh();
-try { data = safeData({ ...(read(K.state) as object), sessions: read(K.sessions), runs: read(K.runs) }); } catch { data = fresh(); }
+try { data = safeData({ ...(read(K.state) as object), sessions: read(K.sessions), runs: read(K.runs), eats: read(K.eats) }); } catch { data = fresh(); }
 
 // Stopped between saving a workout and clearing it: it is already in the log.
 if (data.active && data.sessions.some(s => s.id === data.active!.id)) data = { ...data, active: null };
@@ -106,7 +122,7 @@ export function set(patch: Partial<Data> | ((d: Data) => Partial<Data>)): boolea
 function track(old: Data, next: Data): Data {
   /* Always later than what is already known about the same thing, so a phone with a wrong clock still wins with a newer change. */
   const now = Date.now(), at_ = (id: string, was?: unknown) => Math.max(now, (old.mod[id] ?? (was ? born(was as Weigh) : 0)) + 1, (old.gone[id] ?? 0) + 1); let { mod, gone } = next;
-  for (const k of ['sessions', 'runs', 'weights', 'mine'] as const) {
+  for (const k of LISTS) {
     if (next[k] === old[k]) continue;
     const was = new Map<string, unknown>(old[k].map(x => [x.id, x])), ids = new Set<string>();
     for (const x of next[k]) { ids.add(x.id); if (was.has(x.id) ? was.get(x.id) !== x : k === 'mine' || own(gone, x.id)) { mod = { ...mod, [x.id]: at_(x.id, was.get(x.id)) }; if (own(gone, x.id)) { gone = { ...gone }; delete gone[x.id]; } } }
@@ -115,14 +131,14 @@ function track(old: Data, next: Data): Data {
   /* The split, whose turn it is, and each setting have their own times, so a workout on one phone never undoes a switch on another. */
   const a = old.plan, b = next.plan, at: Record<string, boolean> = {
     '#plan': a !== b && !(a && b && a.days === b.days && a.targets === b.targets && a.reps === b.reps && a.name === b.name && a.splitId === b.splitId),
-    '#turn': a?.next !== b?.next || a?.early !== b?.early || old.light !== next.light, '#credits': old.lib.credits !== next.lib.credits, '#unit': old.unit !== next.unit, '#rest': old.restSec !== next.restSec, '#dist': old.distUnit !== next.distUnit,
+    '#turn': a?.next !== b?.next || a?.early !== b?.early || old.light !== next.light, '#credits': old.lib.credits !== next.lib.credits, '#unit': old.unit !== next.unit, '#rest': old.restSec !== next.restSec, '#dist': old.distUnit !== next.distUnit, '#aims': old.aims !== next.aims, '#hide': old.hide !== next.hide, '#wear': old.wear !== next.wear,
   };
   for (const k in at) if (at[k]) mod = { ...mod, [k]: at_(k) };
   if (old.lib.custom !== next.lib.custom) for (const id of new Set([...Object.keys(old.lib.custom), ...Object.keys(next.lib.custom)])) {
     const x = next.lib.custom[id]; if (x === old.lib.custom[id]) continue;
     if (x) { mod = { ...mod, [id]: at_(id) }; gone = { ...gone }; delete gone[id]; } else { gone = { ...gone, [id]: at_(id) }; mod = { ...mod }; delete mod[id]; }
   }
-  const mainly = (['plan', 'lib', 'unit', 'restSec', 'light', 'distUnit'] as const).some(k => next[k] !== old[k]);
+  const mainly = (['plan', 'lib', 'unit', 'restSec', 'light', 'distUnit', 'aims', 'hide', 'wear', 'tier'] as const).some(k => next[k] !== old[k]);
   return { ...next, mod, gone, ...(mainly ? { stamp: Math.max(now, old.stamp + 1) } : {}) };
 }
 /** Replaces the data as it is, for sync and for starting over. */
@@ -130,10 +146,10 @@ export const adopt = (d: Data) => put(d);
 /** A backup file takes over this phone. Workouts it does not have are not marked as deleted, so an account never loses them. */
 export const restore = (d: Data): boolean => {
   const now = Date.now(), mod: Data['mod'] = {}, next = (id: string, was?: unknown) => { mod[id] = Math.max(now, (data.mod[id] ?? (was ? born(was as Weigh) : 0)) + 1, (data.gone[id] ?? 0) + 1); };
-  for (const k of ['#plan', '#turn', '#credits', '#unit', '#rest', '#dist', ...Object.keys(d.lib.custom)]) next(k);
+  for (const k of ['#plan', '#turn', '#credits', '#unit', '#rest', '#dist', '#aims', '#hide', '#wear', ...Object.keys(d.lib.custom)]) next(k);
   // What the file has in another version than this phone counts as the newest edit. The rest keeps its time.
-  for (const k of ['sessions', 'runs', 'weights', 'mine'] as const) { const have = new Map<string, unknown>(data[k].map(x => [x.id, x])); for (const x of d[k]) { const was = have.get(x.id); if (!was || JSON.stringify(was) !== JSON.stringify(x)) next(x.id, was); else if (data.mod[x.id]) mod[x.id] = data.mod[x.id]; } }
-  return put({ ...d, mod, gone: {}, stamp: Math.max(now, data.stamp + 1) });
+  for (const k of LISTS) { const have = new Map<string, unknown>(data[k].map(x => [x.id, x])); for (const x of d[k]) { const was = have.get(x.id); if (!was || JSON.stringify(was) !== JSON.stringify(x)) next(x.id, was); else if (data.mod[x.id]) mod[x.id] = data.mod[x.id]; } }
+  return put({ ...d, tier: Math.max(data.tier, d.tier), mod, gone: {}, stamp: Math.max(now, data.stamp + 1) });
 };
 /** When something was made, for things that were never edited. */
 export const born = (x: { id: string; start?: number; end?: number; at?: number }) => x.end ?? x.start ?? x.at ?? 0;
@@ -141,15 +157,20 @@ const dirty = new Set<string>();
 function put(next: Data): boolean {
   const old = data;
   data = next;
-  const slim = ({ sessions: _s, runs: _r, ...state }: Data) => state;
+  const slim = ({ sessions: _s, runs: _r, eats: _e, ...state }: Data) => state;
   const jobs: [string, unknown, unknown][] = [];
   if (data.sessions !== old.sessions || dirty.has(K.sessions)) jobs.push([K.sessions, data.sessions, old.sessions]);
   if (data.runs !== old.runs || dirty.has(K.runs)) jobs.push([K.runs, data.runs, old.runs]);
-  const history = data.sessions !== old.sessions || data.runs !== old.runs || (['mine', 'weights', 'lib'] as const).some(k => data[k] !== old[k]);
+  if (data.eats !== old.eats || dirty.has(K.eats)) jobs.push([K.eats, data.eats, old.eats]);
+  const history = data.sessions !== old.sessions || data.runs !== old.runs || (['mine', 'weights', 'lib', 'foods', 'sleeps', 'trees', 'eats', 'aims'] as const).some(k => data[k] !== old[k]);
   jobs.push([K.state, slim(data), slim(old)]);
   const failed = jobs.findIndex(([k, v]) => !write(k, v));
   saveFailed = failed >= 0;
-  if (!saveFailed) dirty.clear();
+  if (!saveFailed) {
+    dirty.clear();
+    // A run that is gone, here or on another phone, takes its map along.
+    if (data.runs !== old.runs) { const ids = new Set(data.runs.map(r => r.id)); for (const r of old.runs) if (r.gps && !ids.has(r.id)) dropRoute(r.id); }
+  }
   else if (history) {
     // All or nothing: put back what was already written. Nothing is ever removed first, so the disk always holds one whole copy.
     for (const [k, , was] of jobs.slice(0, failed)) if (!write(k, was)) dirty.add(k);
@@ -159,8 +180,8 @@ function put(next: Data): boolean {
   return !saveFailed;
 }
 /** Stored data that could not be read. It is kept as text so it can be saved to a file. */
-export const damaged = (): string => { try { return [K.sessions, K.state, K.runs].map(k => held.get(k) ?? localStorage.getItem(`${K.bad}:${k}`)).filter(Boolean).join('\n'); } catch { return ''; } };
-export const dropDamaged = () => { try { for (const k of [K.sessions, K.state, K.runs]) localStorage.removeItem(`${K.bad}:${k}`); held.clear(); } catch {} subs.forEach(f => f()); };
+export const damaged = (): string => { try { return [K.sessions, K.state, K.runs, K.eats].map(k => held.get(k) ?? localStorage.getItem(`${K.bad}:${k}`)).filter(Boolean).join('\n'); } catch { return ''; } };
+export const dropDamaged = () => { try { for (const k of [K.sessions, K.state, K.runs, K.eats]) localStorage.removeItem(`${K.bad}:${k}`); held.clear(); } catch {} subs.forEach(f => f()); };
 export const get = () => data;
 export const didSaveFail = () => saveFailed;
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
@@ -177,7 +198,10 @@ const ROUTE = 'halfset:route:';
 export const routeOf = (id: string): string => { try { return localStorage.getItem(ROUTE + id) ?? ''; } catch { return ''; } };
 export const keepRoute = (id: string, text: string): boolean => { try { localStorage.setItem(ROUTE + id, text); return true; } catch { return false; } };
 export const dropRoute = (id: string) => { try { localStorage.removeItem(ROUTE + id); } catch {} };
-export const wipe = () => { data.runs.forEach(r => r.gps && dropRoute(r.id)); try { ['halfset:backup', 'halfset:live', 'halfset:live:pts'].forEach(k => localStorage.removeItem(k)); } catch {} try { [K.sessions, K.runs, K.state, ...[K.state, K.sessions, K.runs].map(k => `${K.bad}:${k}`)].forEach(k => localStorage.removeItem(k)); held.clear(); } catch {} put(fresh()); };
+let era = 0;
+/** Goes up when everything is deleted, so half-typed things go too. */
+export const useEra = () => useSyncExternalStore(sub, () => era, () => era);
+export const wipe = () => { era++; data.runs.forEach(r => r.gps && dropRoute(r.id)); try { ['halfset:split', 'halfset:nomap', 'halfset:buildings', 'halfset:backup', 'halfset:live', 'halfset:live:pts'].forEach(k => localStorage.removeItem(k)); } catch {} try { [K.sessions, K.runs, K.eats, K.state, ...[K.state, K.sessions, K.runs, K.eats].map(k => `${K.bad}:${k}`)].forEach(k => localStorage.removeItem(k)); held.clear(); } catch {} put(fresh()); };
 
 export const allExercises = (lib: Lib): Exercise[] => (Object.keys(lib.custom).length ? [...EXERCISES, ...Object.values(lib.custom)] : EXERCISES);
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -193,5 +217,7 @@ export function toCsv(d: Data, name: (id: string) => string): string {
   for (const s of [...d.sessions].sort((a, b) => a.start - b.start)) for (const i of s.items) i.sets.filter(r => r.done).forEach((r, k) => rows.push([new Date(s.start).toISOString(), s.name, name(i.ex), String(k + 1), r.w === null ? '' : String(Math.round(r.w * 100) / 100), String(r.r ?? ''), r.warm ? 'warmup' : r.drop ? EXTRA[extraOf(r)!].csv : '', i.note ?? '']));
   for (const r of d.runs) rows.push([new Date(r.at).toISOString(), 'Run', r.type, '', '', String(r.sec), '', `${r.km} km ${r.note ?? ''}`.trim()]);
   for (const w of d.weights) rows.push([new Date(w.at).toISOString(), 'Body weight', '', '', String(Math.round(w.kg * 100) / 100), '', '', '']);
+  for (const s of d.sleeps) rows.push([new Date(s.at).toISOString(), 'Sleep', '', '', '', String(Math.round((s.up - s.at) / 1000)), '', '']);
+  for (const e of d.eats) { const v = unpackN(e.n); rows.push([new Date(e.at).toISOString(), 'Food', e.name, '', '', '', '', `${e.amt}. kcal ${v[0] ?? '?'}, protein ${v[1] ?? '?'} g, carbs ${v[2] ?? '?'} g, fat ${v[3] ?? '?'} g`]); }
   return rows.map(r => r.map(cell).join(',')).join('\n');
 }

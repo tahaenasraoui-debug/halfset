@@ -22,10 +22,9 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "app.halfset.log",
-      "versionCode": 5,
+      "versionCode": 7,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.CAMERA",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ],
       "permissions": [
@@ -39,6 +38,7 @@
     },
     "plugins": [
       "./plugins/no-shrink",
+      "./plugins/phone-backup",
       [
         "expo-router",
         {
@@ -54,7 +54,7 @@
         "expo-image-picker",
         {
           "photosPermission": "Halfset reads the screenshots you pick to import a program. They stay on your phone.",
-          "cameraPermission": false,
+          "cameraPermission": "Halfset uses the camera to read the barcode on food you want to log.",
           "microphonePermission": false
         }
       ],
@@ -62,7 +62,8 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": false
+          "faceIDPermission": false,
+          "configureAndroidBackup": false
         }
       ],
       "@maplibre/maplibre-react-native",
@@ -85,6 +86,14 @@
         {
           "icon": "./assets/android-icon-monochrome.png",
           "color": "#B02A1E"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Halfset uses the camera to read the barcode on food you want to log.",
+          "recordAudioAndroid": false,
+          "microphonePermission": false
         }
       ]
     ],

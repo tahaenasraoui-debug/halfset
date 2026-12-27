@@ -47,6 +47,12 @@ export function addExtra(sets: SetRow[], i: number, x: Extra, kind: Kind, round 
   const w = x === 'drop' && from.w ? less(from.w) : from.w, r = Math.max(1, x === 'drop' ? base.r ?? 1 : Math.round((base.r ?? 2) / (x === 'rest' ? 3 : 2)));
   return [...sets.slice(0, j), { w: w || (kind === 'load' ? w : null), r, done: false, drop: true, add: true, ...(x === 'drop' ? {} : { how: x }) }, ...sets.slice(j)];
 }
+/** A number typed into set i. Correcting a ticked weight also corrects the open sets that copied it, but none changed by hand. */
+export function typed(sets: SetRow[], i: number, p: Partial<SetRow>): SetRow[] {
+  const x = sets[i], next: SetRow = { ...x, ...p, ...('w' in p && x.from === undefined ? { from: x.w } : {}) };
+  const follow = 'w' in p && isWork(x) && (x.done || !!p.done);
+  return sets.map((r, j) => (j === i ? next : follow && j > i && isWork(r) && !r.done && r.from === undefined && r.w === x.w ? { ...r, w: next.w } : r));
+}
 /** The next set to add by hand copies the last working set, never a drop or a warm-up. */
 export const nextSet = (sets: SetRow[], lo: number): SetRow => { const l = sets.filter(isWork).at(-1); return { w: l?.w ?? null, r: l?.r ?? lo, done: false }; };
 export const isWork = (s: SetRow) => !s.warm && !s.drop;
@@ -63,6 +69,30 @@ export function lastTime(sessions: Session[], ex: string): Last | null {
   let m = seen.get(sessions);
   if (!m) { m = new Map(); for (const s of sessions) for (const i of s.items) { const was = m.get(i.ex); if (was && was.at >= s.start) continue; const w = working(i); if (w.length) m.set(i.ex, { at: s.start, sets: w }); } seen.set(sessions, m); }
   return m.get(ex) ?? null;
+}
+type Past = Last & { lo: number; hi: number };
+const log = new WeakMap<Session[], Map<string, Past[]>>();
+/** Last time in about these reps. A lift done heavy on one day and light on another has a last time for each. `far` when it was never done in this range. */
+export function lastFor(sessions: Session[], ex: string, lo: number, hi: number, kind: Kind): (Last & { far?: true; before?: SetRow[] }) | null {
+  let m = log.get(sessions);
+  if (!m) { m = new Map(); for (const s of sessions) for (const i of s.items) { const w = working(i); if (w.length) { const p = { at: s.start, sets: w, lo: i.lo, hi: i.hi }, l = m.get(i.ex); if (l) l.push(p); else m.set(i.ex, [p]); } } for (const l of m.values()) l.sort((a, b) => b.at - a.at); log.set(sessions, m); }
+  const all = m.get(ex); if (!all) return null;
+  if (kind === 'hold') return all[0];
+  const reps = (p: Past) => bestSet(p.sets, kind)?.r ?? 0, fits = (p: Past) => (p.lo === lo && p.hi === hi) || (reps(p) >= lo - 1 && reps(p) <= hi + 2);
+  const same = all.find(p => p.lo === lo && p.hi === hi), near = all.find(fits), hit = same && all[0].at - same.at < 28 * DAY_MS ? same : near;
+  if (!hit) return { ...all[0], far: true };
+  const before = all.slice(all.indexOf(hit) + 1).find(fits); return before ? { ...hit, before: before.sets } : hit;
+}
+/** Two workouts in a row under the range at this weight or more: a lighter weight, or null. */
+export function tooHeavy(now: SetRow[], before: SetRow[] | undefined, lo: number, step: number): number | null {
+  const a = bestSet(now, 'load'), b = before && bestSet(before, 'load');
+  if (!a?.w || !b?.w || (a.r ?? 0) >= lo || (b.r ?? 0) >= lo || b.w < a.w - 1e-6) return null;
+  const w = Math.round(Math.min(a.w - step, Math.floor((a.w * 0.93) / step + 1e-6) * step) * 100) / 100; return w > 0 ? w : null;
+}
+/** A first weight for a rep range never used before, on the careful side. */
+export function carryOver(last: SetRow[], lo: number, step: number): number | null {
+  const est = Math.max(...last.map(s => e1rm(s.w ?? 0, s.r ?? 0))), w = Math.floor(est / (1 + Math.min(lo + 2, 20) / 30) / step + 1e-6) * step;
+  return w > 0 ? Math.round(w * 100) / 100 : null;
 }
 export interface Advice { w: number | null; r: number; why: string; up: boolean; /** With lighter back-off sets: which of last time's sets go up. The others stay. */ only?: boolean[] }
 /** Double progression: fill the rep range, then add the smallest useful load. */

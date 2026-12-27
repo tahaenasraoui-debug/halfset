@@ -1,5 +1,5 @@
 // node test/e2e.mjs <web export folder> <screenshot folder>
-import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs';
+import { chromium } from 'playwright-core'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs'; import { goTab } from './nav.mjs';
 const [dir, out] = process.argv.slice(2); mkdirSync(out, { recursive: true });
 const srv = await serve(dir, 8123), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errs = []; let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
@@ -8,7 +8,7 @@ const U = 'http://localhost:8123', raw = (p, n, exact = true) => p.getByRole('bu
 // The app ignores the second half of a double tap, so press at the speed of a person.
 const btn = (p, n, exact) => { const l = raw(p, n, exact), c = l.click.bind(l); l.click = async o => { await p.waitForTimeout(470); return c(o); }; return l; };
 const shot = (p, n, full) => p.screenshot({ path: `${out}/${n}.png`, fullPage: !!full });
-const tab = (p, n) => p.getByRole('tab', { name: n }).filter({ visible: true }).last().click();
+const tab = async (p, n) => { await p.waitForTimeout(100); await goTab(p, n); };
 const st = p => p.evaluate(() => ({ ...JSON.parse(localStorage['halfset:state']), sessions: JSON.parse(localStorage['halfset:sessions'] ?? '[]'), runs: JSON.parse(localStorage['halfset:runs'] ?? '[]') }));
 const p = await page();
 try {
@@ -40,7 +40,7 @@ try {
   const x = await page(), dbl = async n => { await x.waitForTimeout(470); const r = await raw(x, n).boundingBox(); await x.mouse.dblclick(r.x + r.width / 2, r.y + r.height / 2, { delay: 40 }); await x.waitForTimeout(300); };
   await x.goto(U); await raw(x, 'Use this split').waitFor(); await dbl('Use this split'); ok(!(await st(x)).active, 'double tap on setup does not start a workout');
   await btn(x, 'Start Full body A').click(); await raw(x, 'Finish').waitFor(); await dbl('Finish'); ok(!!(await st(x)).active, 'double tap on Finish does not throw the workout away'); await btn(x, 'Keep going').click();
-  ok(await x.getByRole('checkbox', { name: 'Hack squat set 1 done' }).isDisabled(), 'a loaded lift needs a weight before it can be ticked');
+  await x.getByRole('checkbox', { name: 'Hack squat set 1 done' }).click({ force: true }); ok(await x.getByText('Enter the weight first.').isVisible() && !(await x.getByRole('checkbox', { name: 'Hack squat set 1 done' }).isChecked()), 'a loaded lift says it needs a weight before it can be ticked');
   await btn(x, 'Swap Hack squat').click(); await x.getByPlaceholder('Search by any name').fill('pendulum squat'); await btn(x, /Pendulum squat/, false).click();
   await x.getByLabel('Pendulum squat set 1 weight').fill('80'); await x.getByRole('checkbox', { name: 'Pendulum squat set 1 done' }).click(); await btn(x, 'Finish').click(); await btn(x, 'Save workout').click(); await btn(x, 'Keep changes').click(); await shot(x, '24-kept');
   ok((await st(x)).plan.days[0].items[0].ex === 'pendulum-squat', 'a swap can be kept for next time'); await btn(x, 'Done').click();

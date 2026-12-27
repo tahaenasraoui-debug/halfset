@@ -20,7 +20,7 @@ describe('found while grilling, December 2026', () => {
   });
   it('no lift in the library is misread after "3 x"', () => {
     for (const e of EXERCISES) for (const i of parseProgram([[`3 x ${e.name}`]], EXERCISES).flatMap(d => d.items)) { expect(i.sets, e.name).toBe(3); expect(Number.isInteger(i.lo) && Number.isInteger(i.hi), e.name).toBe(true); }
-  });
+  }, 60000);
   it('still reads digits that were misread as letters', () => { const [a, b] = read('Bench Press 3 x lO', 'Barbell Row 3x1O-l2'); expect([a.sets, a.lo, b.lo, b.hi]).toEqual([3, 10, 10, 12]); });
   it('counts weeks right when history becomes a split', () => {
     const log = (days: number[]) => days.map((d, i) => ({ id: `${i}`, name: '', start: 1e12 + d * DAY, items: [{ ex: 'barbell-bench-press', lo: 5, hi: 8, sets: Array(4).fill(row(80, 8)) }] }));

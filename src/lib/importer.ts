@@ -12,7 +12,7 @@ const WEAK = new Set(['machine', 'the', 'a', 'with', 'on', 'in', 'of', 'and', 'g
 const EQUIP = ['barbell', 'dumbbell', 'cable', 'smith', 'machine', 'kettlebell', 'band'];
 
 export const tokens = (s: string): string[] =>
-  s.toLowerCase().replace(/[’']/g, '').replace(/([a-z])\1{2,}/g, '$1$1').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).flatMap(t => (SHORT[t] ?? t).split(' '));
+  s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f’']/g, '').replace(/([a-z])\1{2,}/g, '$1$1').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean).flatMap(t => (SHORT[t] ?? t).split(' '));
 
 function lev(a: string, b: string): number {
   if (a === b) return 0;
@@ -85,7 +85,7 @@ export function toRows(lines: TextLine[]): string[] {
   return rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.text.trim()).join('  '));
 }
 
-const DAY = /^(?:(?:day|workout|session|week)\s*[a-d\d]{1,2}\b.*|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b.{0,24}|(?:full\s*body|upper(?:\s*body)?|lower(?:\s*body)?|push|pull|legs?(?:\s*day)?|torso|limbs|anterior|posterior|arms|back|chest|shoulders?)(?:\s*(?:day|workout))?(?:\s*[-–#(]?\s*[a-d\d]\)?)?|(?:push|pull|legs|upper|lower|chest|back|arms|shoulders)(?:\s*(?:[&+/,]|and)\s*\w+)+)$/i;
+const DAY = /^(?:(?:day|workout|session|week|jour|séance|seance|día|dia|tag|giorno|dag)\s*[a-d\d]{1,2}\b.*|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\b.{0,24}|(?:full\s*body|upper(?:\s*body)?|lower(?:\s*body)?|push|pull|legs?(?:\s*day)?|torso|limbs|anterior|posterior|arms|back|chest|shoulders?)(?:\s*(?:day|workout))?(?:\s*[-–#(]?\s*[a-d\d]\)?)?|(?:push|pull|legs|upper|lower|chest|back|arms|shoulders)(?:\s*(?:[&+/,]|and)\s*\w+)+)$/i;
 const NOISE = /^(?:start|add|save|edit|cancel|done|finish|share|copy|routine|exercises?|sets?|reps?|kg|lbs?|previous|prev|rest(?:\s*timer)?|notes?|home|profile|workout|history|timer|total|volume|duration|menu|back|next|explore|library|progress|settings|superset|replace|warm ?up|update|create|view|see|log|search|today|delete|new)\b[\s\w:.%+-]*$/i;
 /** A digit, or a letter that is often a misread digit. Letters alone only count when no word follows, so "3 x Lateral raise" is not 3 x 1. */
 const N = '[\\dOolI]', REPS = '(?:\\d[\\dOolI]{0,2}|[OolI]\\d{1,2}|[OolI]{1,3}(?!-?[A-Za-z]))';
@@ -97,12 +97,17 @@ export interface Scheme { sets?: number; lo?: number; hi?: number; rest: string;
 export function readScheme(line: string): Scheme {
   let rest = line, sets: number | undefined, lo: number | undefined, hi: number | undefined;
   const take = (re: RegExp, f: (m: RegExpMatchArray) => void) => { const m = rest.match(re); if (m) { f(m); rest = rest.replace(m[0], ' '); return true; } return false; };
+  rest = rest.replace(/\b\d+\s*(?:x\s*\d+\s*)?warm[- ]?ups?(?:\s*sets?)?\s*[,;+&]?/i, ' ');
+  // "3 x 1:00" and "3 x 1 min" are seconds. "3 x 8/10/12" is a range.
+  rest = rest.replace(/([x×]\s*)(\d{1,2}):(\d{2})(?!\d)/i, (_, a, m, s) => `${a}${+m * 60 + +s}`).replace(/([x×]\s*)(\d{1,2})\s*min(?:utes?)?\b/i, (_, a, m) => `${a}${+m * 60}`);
+  rest = rest.replace(/(?<![\d.,/])\d{1,3}(?:\s*[/,]\s*\d{1,3}){2,}(?![\d.,/])(?!\s*(?:kg|lb))/, m => { const n = m.match(/\d+/g)!.map(Number), before = /\d\s*(?:[x×]|sets?(?:\s*of)?)\s*$/i.test(rest.slice(0, rest.indexOf(m))); return `${before ? '' : `${n.length} x `}${Math.min(...n)}-${Math.max(...n)}`; });
+  take(/(?<![\w.,])(\d{1,2})\s*(?:[x×]|sets?\s*(?:of|to|x|×)?)\s*(?:amrap|max(?:imum)?|(?:to\s+)?failure)\b(?:\s*reps?)?/i, m => { sets = +m[1]; });
   const R = `(${REPS})(?:\\s*(?:-|–|—|to)\\s*(${REPS}))?`;
   const weightBit = '\\d+(?:[.,]\\d+)?\\s*(?:kgs?|lbs?)\\b';
   // "3 sets" next to "60 kg x 8" is sets, load and reps.
-  const setsWord = take(new RegExp(`(?<![\\w.,])(${N}{1,2})\\s*(?:working\\s+)?sets?\\b\\s*(?:of|${X}|,|·|•|-)?`, 'i'), m => { sets = num(m[1]); });
+  const setsWord = sets === undefined && take(new RegExp(`(?<![\\w.,])(${N}{1,2})\\s*(?:working\\s+)?sets?\\b\\s*(?:of|${X}|,|·|•|-)?`, 'i'), m => { sets = num(m[1]); });
   take(new RegExp(`${weightBit}\\s*${X}\\s*${R}(?:\\s*reps?)?`, 'i'), m => { lo = num(m[1]); hi = m[2] ? num(m[2]) : lo; });
-  if (!setsWord) take(new RegExp(`(?<![\\w.,])(${N}{1,2})\\s*${X}\\s*${R}(?:\\s*(?:reps?|s|sec)\\b)?`, 'i'), m => { sets = num(m[1]); lo = num(m[2]); hi = m[3] ? num(m[3]) : lo; });
+  if (!setsWord && sets === undefined) take(new RegExp(`(?<![\\w.,])(${N}{1,2})\\s*${X}\\s*${R}(?:\\s*(?:reps?|s|sec)\\b)?`, 'i'), m => { sets = num(m[1]); lo = num(m[2]); hi = m[3] ? num(m[3]) : lo; });
   if (lo === undefined) take(new RegExp(`(?<![\\w.,])${R}\\s*reps?\\b`, 'i'), m => { lo = num(m[1]); hi = m[2] ? num(m[2]) : lo; });
   if (lo === undefined && setsWord) take(new RegExp(`(?<![\\w.,])${R}(?!\\s*(?:kg|lb|[:.\\d]))`, 'i'), m => { lo = num(m[1]); hi = m[2] ? num(m[2]) : lo; });
   if (sets === undefined) take(new RegExp(`\\s${X}\\s*(\\d{1,2})\\s*$`, 'i'), m => { sets = +m[1]; });
@@ -114,6 +119,9 @@ export function readScheme(line: string): Scheme {
 }
 /** "1  60 kg x 8  60  8": a row from a set table. */
 const setRow = (l: string): { n: number; lo?: number; hi?: number } | null => {
+  // "Set 1: 80 kg x 8", as Strong and Hevy share a workout.
+  const t = l.match(/^\s*(?:set\s*(\d{1,2})|warm[- ]?up|[WDF]|(\d{1,2}))\s*:\s*(?=[-+\d]|BW|bodyweight)(.*)$/i);
+  if (t) { const x = t[3].match(/[x×]\s*(\d{1,3})/i) ?? t[3].match(/(\d{1,3})\s*reps?/i), c = t[3].match(/^(\d{1,2}):(\d{2})/), s = t[3].match(/^(\d{1,3})\s*s(?:ec)?\b/i), r = x ? +x[1] : c ? +c[1] * 60 + +c[2] : s ? +s[1] : undefined; return { n: +(t[1] ?? t[2] ?? 0), lo: r, hi: r }; }
   const m = l.match(/^\s*(\d{1,2}|W|D|F)\s*[.)|]?\s+(?=[-–—\d]|kg|lb|BW|\+)(.*)$/i);
   if (!m || /[a-z]{4,}/i.test(m[2].replace(/reps?|bodyweight/gi, ''))) return null;
   const range = m[2].match(/(\d{1,3})\s*[-–]\s*(\d{1,3})/);
@@ -123,14 +131,33 @@ const setRow = (l: string): { n: number; lo?: number; hi?: number } | null => {
   const last = prev && nums.length < 4 ? +prev[1] : nums.at(-1);
   return { n: /\d/.test(m[1]) ? +m[1] : 0, lo: range ? +range[1] : last && Number.isInteger(last) && last <= 50 ? last : undefined, hi: range ? +range[2] : last && Number.isInteger(last) && last <= 50 ? last : undefined };
 };
-const cleanName = (s: string) => s.replace(/^[^A-Za-z\d]+/, '').replace(/^\d{1,2}[.):]\s+/, '').replace(/^\d{1,2}\s+(?=[A-Za-z])/, '').replace(/^[A-D]\d?[.):]\s+/, '').replace(/[^A-Za-z)\d]+$/, '').replace(/\s+[a-z\d]{1,2}$/i, m => (/\b(up|ups)$/i.test(m) ? m : '')).trim();
+const cleanName = (s: string) => s.replace(/^[^\p{L}\d]+/u, '').replace(/^\d{1,2}[.):]\s+/, '').replace(/^\d{1,2}\s+(?=[A-Za-z])/, '').replace(/^[A-D]\d?[.):]\s+/, '').replace(/[^\p{L})\d]+$/u, '').replace(/\s+[a-z\d]{1,2}$/i, m => (/\b(up|ups)$/i.test(m) ? m : '')).trim();
 
 /** A split as plain text. The import screen reads the same text back. */
 export const planText = (p: Plan, name: (id: string) => string | undefined): string => [`${p.name}, repeats every ${p.days.length} days`, ...p.days.flatMap((d, i) => (isRest(d) ? [] : ['', `Day ${i + 1}: ${d.name}`, ...d.items.map(x => `${name(x.ex) ?? 'Removed exercise'} ${x.sets} x ${x.lo === x.hi ? x.lo : `${x.lo}-${x.hi}`}${x.link ? ' (superset with next)' : ''}`)]))].join('\n');
 export const repeats = (text: string): number | null => { const m = text.match(/repeats every (\d{1,2}) days/i), n = m ? +m[1] : 0; return n >= 1 && n <= LIMITS.days ? n : null; };
 /** Takes the "[24/12, 17:31] Sam:" off chat messages, and puts "Push: bench 4x8, dips 3x10" on lines of its own. */
 const STAMP = '\\d{1,2}[:.]\\d{2}(?:[:.]\\d{2})?(?:\\s*[ap]\\.?m\\.?)?', DATE = '\\d{1,4}[/.-]\\d{1,2}(?:[/.-]\\d{2,4})?', CHAT = new RegExp(`^\\s*\\[?(?:${DATE},?\\s+${STAMP}|${STAMP},?\\s+${DATE})\\]?\\s*(?:[-–]\\s*)?(?:[^:\\d]{1,40}:\\s+)?`, 'i');
-const untangle = (page: string[]): string[] => page.flatMap(raw => {
+/** Tables from a spreadsheet or a chat answer, and the marks chat answers put around headings. */
+const HEAD = { ex: /^(?:exercises?|lifts?|movements?|exercice|name)$/i, sets: /^(?:working )?sets?$|^séries?$/i, reps: /^(?:reps?|rep(?:etition)?s?(?: range)?|répétitions?)$/i };
+function untable(page: string[]): string[] {
+  let at: { ex: number; sets: number; reps: number; n: number } | null = null;
+  return page.flatMap(raw => {
+    const l = raw.replace(/\*\*|__|`/g, '').replace(/^\s*(?:#{1,6}|>)\s+/, '').replace(/^\s*[-*•–]\s+(?=\p{L})/u, '');
+    if (/^[\s|:+-]*-{2,}[\s|:+-]*$/.test(l)) return [];
+    const sep = l.includes('|') ? '|' : l.includes('\t') ? '\t' : /^[^,;]*\b(?:exercise|lift|movement)s?\b.*[,;]\s*sets?\b/i.test(l) || (at && /^[^,;]{3,}[,;]\s*\d{1,2}\s*[,;]/.test(l)) ? (l.includes(';') ? ';' : ',') : '';
+    if (!sep) return [l];
+    const c = l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split(sep).map(x => x.trim().replace(/^"|"$/g, '')), find = (r: RegExp) => c.findIndex(x => r.test(x));
+    if (find(HEAD.ex) >= 0 && (find(HEAD.sets) >= 0 || find(HEAD.reps) >= 0)) { at = { ex: find(HEAD.ex), sets: find(HEAD.sets), reps: find(HEAD.reps), n: c.length }; return []; }
+    const full = c.filter(Boolean); if (full.length < 2) return full;
+    if (at && c.length >= Math.max(at.ex, at.sets, at.reps) + 1 && c[at.ex]) { const s = c[at.sets] ?? '', r = c[at.reps] ?? '', day = c.slice(0, at.ex).find(x => DAY.test(x)); return [...(day ? [day] : []), `${c[at.ex]} ${/^\d{1,2}$/.test(s) ? (r ? `${s} x ${r}` : `${s} sets`) : `${s} ${r}`}`]; }
+    const k = c.findIndex((x, i) => i > 0 && /^\d{1,2}$/.test(x) && /^(?:\d|amrap|max)/i.test(c[i + 1] ?? ''));
+    return [k > 0 ? `${c.slice(0, k).join(' ')} ${c[k]} x ${c[k + 1]}` : c.join('  ')];
+  });
+}
+/** "Friday, Dec 26, 2026 at 5:14pm" under the name of a shared workout. */
+const DATED = /^(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*,?\s+)?(?:[a-z]{3,9}\.?\s+\d{1,2},?|\d{1,2}\s+[a-z]{3,9}\.?,?)\s+\d{4}\b/i;
+const untangle = (page: string[]): string[] => untable(page).flatMap(raw => {
   const l = raw.replace(CHAT, ''), m = [/^([^:]{2,40}):\s*(.+[,;].+)$/, /^(.{2,40}?)\s+[-–—]\s+(.+[,;].+)$/].map(r => l.match(r)).find(x => x && DAY.test(x[1].trim()));
   if (!m) return [l];
   const xs = m[2].split(/[,;]\s*(?=[^\d\s])/); return xs.length > 1 && xs.filter(x => readScheme(x).sets).length > 1 ? [m[1], ...xs] : [l];
@@ -141,11 +168,17 @@ export function parseProgram(pages: string[][], all: Exercise[]): FoundDay[] {
   let day: FoundDay | null = null, cur: Found | null = null, table = 0;
   const open = () => (day ??= (days.push({ name: 'Day 1', items: [] }), days.at(-1)!));
   for (const page of pages.map(untangle)) {
-    cur = null; table = 0;
+    cur = null; table = 0; let prior = '';
     for (const line of page) {
       const pair = /\(superset with next\)/i.test(line), l = line.replace(/\(superset with next\)/i, '').trim();
       if (l.length < 2 || /^\d{1,2}:\d{2}(\s|$)/.test(l) && !/[a-z]{4}/i.test(l)) continue;
       const head = l.replace(/[:•|]+$/, '').trim();
+      const before = prior; prior = head;
+      if (DATED.test(head)) {
+        const own: FoundDay | null = day; if (own && !own.items.length) continue;
+        // The line above it is the name, unless that was a lift.
+        if (before && !readScheme(before).sets && !DATED.test(before) && !/^https?:|^@/i.test(before)) { if (cur && own?.items.at(-1) === cur && cur.raw.toLowerCase() === cleanName(before).toLowerCase()) own.items.pop(); days.push((day = { name: before.slice(0, 40), items: [] })); cur = null; table = 0; continue; }
+      }
       if (DAY.test(head) && !readScheme(l).sets) {
         const name = head.replace(/\s+/g, ' ').replace(/^day \d{1,2}: (?=\S)/i, '').slice(0, 40);
         const at = +(head.match(/^day (\d{1,2}):/i)?.[1] ?? 0);
@@ -162,7 +195,7 @@ export function parseProgram(pages: string[][], all: Exercise[]): FoundDay[] {
       }
       const s = readScheme(l);
       const name = cleanName(s.rest);
-      const letters = name.replace(/[^a-z]/gi, '').length;
+      const letters = name.replace(/[^\p{L}]/gu, '').length;
       if (letters >= 3) {
         const m = matchExercise(name, all);
         // "Back" is a button, "Back squat" is not.

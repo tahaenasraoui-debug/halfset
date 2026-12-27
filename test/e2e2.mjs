@@ -1,13 +1,13 @@
 // node test/e2e2.mjs <web export built with EXPO_PUBLIC_API_URL=http://localhost:8787> <screenshot folder>
 // Second walkthrough: split creator, logging extras, history import, and an account against the real server.
-import { chromium } from 'playwright-core'; import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { serve } from './serve.mjs';
+import { chromium } from 'playwright-core'; import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { serve } from './serve.mjs'; import { goTab } from './nav.mjs';
 const [dir, out] = process.argv.slice(2); mkdirSync(out, { recursive: true }); const tmp = mkdtempSync(join(tmpdir(), 'hs-e2e-'));
 let mail = ''; const api = spawn(process.execPath, [new URL('../server/main.ts', import.meta.url).pathname], { env: { PATH: process.env.PATH, DATA_DIR: tmp, ALLOW_ORIGINS: 'http://localhost:8124' } }); api.stdout.on('data', d => { mail += d; }); api.stderr.on('data', d => console.log(String(d)));
 const srv = await serve(dir, 8124), b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let fails = 0; const errs = [], ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); }, U = 'http://localhost:8124';
 const page = async (scheme = 'light') => { const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, colorScheme: scheme, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && !/40[013]|409|429/.test(m.text()) && errs.push(m.text())); return p; };
 const hit = async (p, n, exact = true) => { await p.waitForTimeout(480); await p.getByRole('button', { name: n, exact }).filter({ visible: true }).first().click(); };
-const tab = async (p, n) => { await p.waitForTimeout(100); await p.getByRole('tab', { name: n }).filter({ visible: true }).last().click(); };
+const tab = async (p, n) => { await p.waitForTimeout(100); await goTab(p, n); };
 const st = p => p.evaluate(() => ({ ...JSON.parse(localStorage['halfset:state']), sessions: JSON.parse(localStorage['halfset:sessions'] ?? '[]') }));
 const shot = (p, n, full) => p.screenshot({ path: `${out}/${n}.png`, fullPage: !!full }), see = (p, x) => p.getByText(x).filter({ visible: true }).first().waitFor();
 const code = async () => { for (let i = 0; i < 60; i++) { const m = [...mail.matchAll(/\b(\d{5} \d{5})\b/g)].at(-1); if (m) { mail = ''; return m[1]; } await new Promise(r => setTimeout(r, 50)); } throw new Error('no email'); };

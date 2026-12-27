@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { GROUPS } from '../data/muscles';
 import { DAY_NAME, dayGroups, musclesOf, SPLIT_BY_ID, typeOf, type Split } from '../data/splits';
@@ -18,11 +18,19 @@ const muscles = (t: string) => (dayGroups(t) ?? []).map(g => GROUPS.find(x => x.
 const what = (t: string) => DAY_NAME[t] ?? muscles(t);
 const day = (type: string, name = ''): Day => ({ k: uid(), type, name });
 
+/** A split half-built is kept until it is saved, also when the phone closes the app. */
+const K = 'halfset:split';
+const kept = (key: string): { name: string; days: Day[] } | null => { try { const x = JSON.parse(localStorage.getItem(K) ?? 'null'); return x?.key === key && typeof x.name === 'string' && Array.isArray(x.days) ? { name: cleanText(x.name, BOUNDS.name), days: x.days.filter((d: Partial<Day>) => typeof d?.type === 'string' && typeof d.name === 'string' && (d.type === '-' || Object.hasOwn(DAY_NAME, d.type) || !!dayGroups(d.type))).slice(0, LIMITS.days).map((d: Day) => day(d.type, cleanText(d.name, 40))) } : null; } catch { return null; } };
+const forget = () => { try { localStorage.removeItem(K); } catch {} };
 export default function Builder() {
   const q = useLocalSearchParams<{ id?: string; from?: string }>(), { mine, plan, lib, sessions } = useStore('mine', 'plan', 'lib', 'sessions'), t = useTheme(), went = useRef(false);
   const old = mine.find(m => m.id === q.id), base: Split | undefined = old ?? (q.from ? mine.find(m => m.id === q.from) ?? SPLIT_BY_ID[q.from] : undefined);
-  const [name, setName] = useState(old?.name ?? (base ? `${base.name}, mine`.slice(0, BOUNDS.name) : '')), [days, setDays] = useState<Day[]>(() => (base ? base.days.map((d, i) => day(d, base.names?.[i] ?? '')) : []));
+  const slot = old?.id ?? `new ${q.from ?? ''}`, [half] = useState(() => kept(slot)), [back, setBack] = useState(!!half), inUse = !!old && plan?.splitId === old.id;
+  const blank = () => ({ name: old?.name ?? (base ? `${base.name}, mine`.slice(0, BOUNDS.name) : ''), days: base ? base.days.map((d, i) => day(d, base.names?.[i] ?? '')) : [] });
+  const [name, setName] = useState(half ? half.name : old?.name ?? (base ? `${base.name}, mine`.slice(0, BOUNDS.name) : '')), [days, setDays] = useState<Day[]>(() => (half ? half.days : base ? base.days.map((d, i) => day(d, base.names?.[i] ?? '')) : []));
   const [open, setOpen] = useState<string | null>(null), [sure, setSure] = useState(false);
+  const first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } if (went.current) return; const x = blank(); if (x.name === name && JSON.stringify(x.days.map(d => [d.type, d.name])) === JSON.stringify(days.map(d => [d.type, d.name]))) return forget(); try { localStorage.setItem(K, JSON.stringify({ key: slot, name, days: days.map(d => ({ type: d.type, name: d.name })) })); } catch {} }, [name, days, slot]);
   const train = days.filter(d => d.type !== '-').length, full = days.length >= LIMITS.days;
   const split: Split = { id: old?.id ?? 'mine-draft', name: name.trim() || 'My split', note: '', days: days.map(d => d.type), names: days.map(d => d.name.trim()) };
   const start = useMemo(() => baseSets(plan, sessions), [plan, sessions]), from = start.from === 'plan' ? weeklySets(plan!) : start.sets, key = JSON.stringify([split.days, split.names, name]);
@@ -39,15 +47,16 @@ export default function Builder() {
     if (!train || went.current) return;
     const id = old?.id ?? `mine-${uid()}`, s = { ...split, id };
     if (!set(x => ({ mine: old ? x.mine.map(m => (m.id === id ? s : m)) : [...x.mine, s] }))) return;
-    went.current = true;
+    went.current = true; forget();
     if (use && next) { replacePlan({ ...next, splitId: id }); router.dismissTo('/plan'); } else router.back();
   };
   if (!old && mine.length >= MAX_MINE) return <Screen title="Build a split" back><T>{`You have ${MAX_MINE} saved splits. Delete one to make room.`}</T></Screen>;
   return (
     <Screen title={old ? 'Edit split' : 'Build a split'} back footer={<View style={{ gap: 8 }}>
       {next && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name={off <= MARGIN ? 'checkmark-circle' : 'alert-circle'} size={18} color={off <= MARGIN ? t.ink : t.hot} /><View style={{ flex: 1 }}><T k="mute" c={t.ink}>{off < 0.05 ? 'Same weekly sets for every muscle.' : `${off <= MARGIN ? 'Every muscle stays within 1 set a week' : 'This rotation cannot hold your volume'}. Biggest change: ${big!.name.toLowerCase()}, ${fmt(big!.before)} to ${fmt(big!.after)}.`}</T></View></View>}
-      <View style={{ flexDirection: 'row', gap: 8 }}><Btn kind="line" label="Save" disabled={!train} onPress={() => save(false)} style={{ flex: 1 }} /><Btn label="Save and use" disabled={!train} onPress={() => save(true)} style={{ flex: 2 }} /></View>
+      <View style={{ flexDirection: 'row', gap: 8 }}>{!inUse && <Btn kind="line" label="Save" disabled={!train} onPress={() => save(false)} style={{ flex: 1 }} />}<Btn label="Save and use" disabled={!train} onPress={() => save(true)} style={{ flex: 2 }} /></View>
     </View>}>
+      {back && <View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T k="mute">Your unsaved changes are still here.</T></View><Btn kind="text" label="Start over" onPress={() => { const x = blank(); setName(x.name); setDays(x.days); setBack(false); }} /></View>}
       <Input label="Split name" placeholder="Name" value={name} max={BOUNDS.name} onChange={s => setName(cleanText(s, BOUNDS.name))} />
       <View style={{ gap: 8 }}>
         <T k="h2">{days.length ? `${train} ${train === 1 ? 'session' : 'sessions'} every ${days.length} ${days.length === 1 ? 'day' : 'days'}` : 'Add your first day'}</T>
@@ -70,7 +79,7 @@ export default function Builder() {
       {!!bare.length && <T k="med">{`None of your lifts train ${bare.join(' or ')} yet, so ${bare.length === 1 ? 'that day starts' : 'those days start'} empty and ${bare.length === 1 ? 'is' : 'are'} skipped until you add some in the Split tab.`}</T>}
       {!!lost.length && <T k="med">{`No day here fits ${lost.slice(0, 3).join(', ')}${lost.length > 3 ? ` and ${lost.length - 3} more` : ''}. ${lost.length === 1 ? 'It goes' : 'They go'} where there is room.`}</T>}
       {next && next.days.length > days.length && <T k="mute">{`Your sets do not divide evenly over ${days.length} ${days.length === 1 ? 'day' : 'days'}, so the plan writes the rotation out ${Math.round(next.days.length / days.length)} times and alternates them.`}</T>}
-      {old && (sure ? <View style={{ gap: 8 }}><T k="med">{`Delete ${old.name}? A plan already using it stays as it is.`}</T><View style={{ flexDirection: 'row', gap: 8 }}><Btn kind="line" label="Keep it" onPress={() => setSure(false)} style={{ flex: 1 }} /><Btn kind="danger" label="Delete" onPress={() => { set(x => ({ mine: x.mine.filter(m => m.id !== old.id) })); router.back(); }} style={{ flex: 1 }} /></View></View> : <Btn kind="text" label="Delete this split" onPress={() => setSure(true)} />)}
+      {old && (sure ? <View style={{ gap: 8 }}><T k="med">{`Delete ${old.name}? A plan already using it stays as it is.`}</T><View style={{ flexDirection: 'row', gap: 8 }}><Btn kind="line" label="Keep it" onPress={() => setSure(false)} style={{ flex: 1 }} /><Btn kind="danger" label="Delete" onPress={() => { went.current = true; forget(); set(x => ({ mine: x.mine.filter(m => m.id !== old.id) })); router.back(); }} style={{ flex: 1 }} /></View></View> : <Btn kind="text" label="Delete this split" onPress={() => setSure(true)} />)}
     </Screen>
   );
 }

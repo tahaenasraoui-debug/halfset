@@ -56,3 +56,8 @@ PUBLIC COPY (ShareAlike)
   The adapted models, maps, this notice and the Blender build scripts are
   published under CC BY-SA 4.0 at
   https://github.com/slfresh/fitmitwith-anatomy-atlas
+
+CHANGES MADE BY HALFSET
+  The head is replaced by an animal head of our own. At run time the body is
+  given joints (src/ui/rig.ts) so it can pose and dance, and muscles swell
+  with training. The model file itself is unchanged by these steps.

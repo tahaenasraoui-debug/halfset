@@ -1,8 +1,10 @@
-import { born, type Data, safeData } from './store';
+import type { Eat, Food } from './food';
+import type { Night } from './sleep';
+import { born, type Data, safeData, type Tree } from './store';
 
 /** What leaves the phone when someone signs in. The open workout and the timers stay here. */
-export type Doc = Pick<Data, 'v' | 'unit' | 'distUnit' | 'plan' | 'lib' | 'mine' | 'weights' | 'restSec' | 'light' | 'stamp' | 'mod' | 'gone' | 'sessions' | 'runs'>;
-export const toDoc = ({ v, unit, distUnit, plan, lib, mine, weights, restSec, light, stamp, mod, gone, sessions, runs }: Data): Doc => ({ v, unit, distUnit, plan, lib, mine, weights, restSec, light, stamp, mod, gone, sessions, runs });
+export type Doc = Pick<Data, 'v' | 'unit' | 'distUnit' | 'plan' | 'lib' | 'mine' | 'weights' | 'restSec' | 'light' | 'stamp' | 'mod' | 'gone' | 'sessions' | 'runs' | 'eats' | 'foods' | 'sleeps' | 'trees' | 'aims' | 'hide' | 'wear' | 'tier'>;
+export const toDoc = ({ v, unit, distUnit, plan, lib, mine, weights, restSec, light, stamp, mod, gone, sessions, runs, eats, foods, sleeps, trees, aims, hide, wear, tier }: Data): Doc => ({ v, unit, distUnit, plan, lib, mine, weights, restSec, light, stamp, mod, gone, sessions, runs, eats, foods, sleeps, trees, aims, hide, wear, tier });
 
 const older = 400 * 86400000;
 /** Joins two copies. The order does not matter and doing it twice changes nothing.
@@ -37,6 +39,8 @@ export function merge(a: Doc, b: Doc, cloudFirst = false): Doc {
   const sessions = join(a.sessions, b.sessions).sort((x, y) => x.start - y.start || (x.id < y.id ? -1 : 1));
   const runs = join(a.runs, b.runs).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
   const weights = join(a.weights, b.weights).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
+  const byAt = <T extends { id: string; at: number }>(k: 'eats' | 'foods' | 'sleeps' | 'trees') => (join(a[k] as unknown as T[], b[k] as unknown as T[])).sort((x, y) => x.at - y.at || (x.id < y.id ? -1 : 1));
+  const eats = byAt<Eat>('eats'), foods = byAt<Food>('foods'), sleeps = byAt<Night>('sleeps'), trees = byAt<Tree>('trees'), aims = set('#aims', d => d.aims), hide = set('#hide', d => d.hide), wear = set('#wear', d => d.wear);
   const mine = join(a.mine, b.mine).sort((x, y) => (x.id < y.id ? -1 : 1));
   const custom = Object.fromEntries(join(Object.values(a.lib.custom), Object.values(b.lib.custom)).sort((x, y) => (x.id < y.id ? -1 : 1)).map(x => [x.id, x]));
   const last = Math.max(0, ...Object.values(gone));
@@ -44,7 +48,7 @@ export function merge(a: Doc, b: Doc, cloudFirst = false): Doc {
   return {
     v: 1, unit: unit.unit, distUnit: dist.distUnit, plan, restSec: rest.restSec, light: turn.light, stamp: Math.max(a.stamp, b.stamp),
     lib: { custom, credits: credits.lib.credits },
-    mine, weights, sessions, runs, mod, gone,
+    mine, weights, sessions, runs, eats, foods, sleeps, trees, aims: aims.aims, hide: hide.hide, wear: wear.wear, tier: Math.max(a.tier, b.tier), mod, gone,
   };
 }
 /** Puts a merged copy on this phone. The split it replaces stays one tap away. */

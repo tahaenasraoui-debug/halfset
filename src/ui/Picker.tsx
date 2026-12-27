@@ -47,7 +47,7 @@ export function Picker({ open, onClose, onPick, swap, suggest, title }: { open: 
   return (
     <Sheet open={open} onClose={done} title={title ?? (swap ? `Swap ${all.find(e => e.id === swap)?.name ?? 'lift'}` : 'Add exercise')}>
       <View style={{ gap: 8, paddingBottom: 6 }}><Input label="Search exercises" value={q} onChange={setQ} placeholder={'Search by any name'} /><GroupChips value={g} onChange={setG} /><ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, marginHorizontal: -16 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>{tools.map(x => <Chip key={x} label={x} on={gear === x} onPress={() => setGear(gear === x ? null : x)} />)}</ScrollView>{base === near && <T k="med">{swap ? 'Alternatives' : 'Closest matches'}</T>}</View>
-      <FlatList data={list} keyExtractor={e => e.id} keyboardShouldPersistTaps="handled" initialNumToRender={14} ItemSeparatorComponent={Line} ListEmptyComponent={<View style={{ paddingVertical: 24 }}><T k="mute">Nothing found. Clear a filter, or create it in the Exercises tab.</T></View>} renderItem={({ item }) => <ExRow e={item} icon="add" onPress={() => { onPick(item.id); done(); }} />} />
+      <FlatList data={list} keyExtractor={e => e.id} keyboardShouldPersistTaps="handled" initialNumToRender={14} ItemSeparatorComponent={Line} ListEmptyComponent={<View style={{ paddingVertical: 24 }}><T k="mute">Nothing found. Clear a filter, or create it under Exercises.</T></View>} renderItem={({ item }) => <ExRow e={item} icon="add" onPress={() => { onPick(item.id); done(); }} />} />
     </Sheet>
   );
 }

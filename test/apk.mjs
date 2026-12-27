@@ -15,5 +15,5 @@ try {
   for (const f of readdirSync(dir)) { let c = ''; for (const l of execFileSync(join(tools, 'dexdump'), [join(dir, f)], { maxBuffer: 2 ** 30, encoding: 'utf8' }).split('\n')) { if (l.includes('Class descriptor')) c = l.split("'")[1]; else if (NEED.includes(c) && /name\s+: '<init>'/.test(l)) found.add(c); } }
 } finally { rmSync(dir, { recursive: true, force: true }); }
 const files = execFileSync('unzip', ['-Z1', apk], { maxBuffer: 2 ** 26, encoding: 'utf8' });
-const bad = [...NEED.filter(c => !found.has(c)).map(c => `cannot start ${c}`), ...['assets/index.android.bundle', 'assets/mlkit-google-ocr-models/', 'libmaplibre.so'].filter(x => !files.includes(x)).map(x => `missing ${x}`), ...(/\.glb$/m.test(files) ? [] : ['missing the 3D body'])];
+const bad = [...NEED.filter(c => !found.has(c)).map(c => `cannot start ${c}`), ...['assets/index.android.bundle', 'assets/mlkit-google-ocr-models/', 'libbarhopper', 'libmaplibre.so'].filter(x => !files.includes(x)).map(x => `missing ${x}`), ...(/\.glb$/m.test(files) ? [] : ['missing the 3D body'])];
 console.log(bad.length ? bad.map(x => `FAIL ${x}`).join('\n') : 'ok   screenshot reader, 3D view, GPS, alarm and map can start, app code, models and 3D body are in'); process.exit(bad.length ? 1 : 0);

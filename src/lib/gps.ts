@@ -18,5 +18,9 @@ export async function startGps(): Promise<GpsProblem | null> {
     return null;
   } catch { return 'failed'; }
 }
+/** What is wrong while a run is being recorded. No readings alone says nothing: standing still gives none either. */
+export async function gpsTrouble(): Promise<GpsProblem | null> {
+  try { const p = await Location.getForegroundPermissionsAsync(); if (!p.granted) return 'denied'; if (p.android?.accuracy === 'coarse') return 'rough'; if (!(await Location.hasServicesEnabledAsync())) return 'off'; return (await Location.hasStartedLocationUpdatesAsync(TASK)) ? null : 'failed'; } catch { return null; }
+}
 export async function stopGps() { try { if (await Location.hasStartedLocationUpdatesAsync(TASK)) await Location.stopLocationUpdatesAsync(TASK); } catch {} }
 export const gpsRunning = async () => { try { return await Location.hasStartedLocationUpdatesAsync(TASK); } catch { return false; } };

@@ -21,7 +21,7 @@ export const KIND_LABEL: Record<Kind, (u: string) => string> = { load: u => u, b
 
 /** "80 kg x 8", "+10 kg x 8", "20 kg help x 8", "12 reps" */
 export const setText = (s: SetRow, kind: Kind, unit: 'kg' | 'lb') => { const r = kind === 'hold' ? `${s.r} s` : `${s.r}`; return s.w ? `${kind === 'load' || kind === 'assist' ? '' : '+'}${toUnit(s.w, unit)} ${unit}${kind === 'assist' ? ' help' : ''} x ${r}` : kind === 'hold' ? `${s.r} seconds` : `${s.r} reps`; };
-export const SetLine = memo(function SetLine({ row, n, kind, unit, name, onChange, onTick, onExtra, onRemove }: { row: SetRow; n: number; kind: Kind; unit: 'kg' | 'lb'; name: string; onChange: (p: Partial<SetRow>) => void; onTick: () => void; onExtra: (x: Extra) => void; onRemove: () => void }) {
+export const SetLine = memo(function SetLine({ row, n, kind, unit, name, extras, onChange, onTick, onExtra, onRemove }: { /** Has a drop set or the like after it, which a warm-up cannot have. */ extras?: boolean; row: SetRow; n: number; kind: Kind; unit: 'kg' | 'lb'; name: string; onChange: (p: Partial<SetRow>) => void; onTick: () => void; onExtra: (x: Extra) => void; onRemove: () => void }) {
   const t = useTheme(), last = useRef(0), lost = useRef(false), col = useCols(), [open, setOpen] = useState(false), extra = extraOf(row);
   // Clearing a field takes the tick away. Typing a new number gives it back.
   const empty = () => { if (row.done) { lost.current = true; onChange({ done: false }); } };
@@ -29,18 +29,20 @@ export const SetLine = memo(function SetLine({ row, n, kind, unit, name, onChang
   const id = row.warm ? `${name} warm-up` : extra ? `${name} ${EXTRA[extra].name.toLowerCase()} after set ${n}` : `${name} set ${n}`;
   const pick = (f: () => void) => { setOpen(false); f(); };
   const can = (row.r ?? 0) > 0 && (kind !== 'load' || row.w !== null);
-  const tick = () => { const now = Date.now(); if (now - last.current < 400) return; last.current = now; lost.current = false; onTick(); };
+  const [why, setWhy] = useState(false);
+  const tick = () => { if (!can) return setWhy(true); const now = Date.now(); if (now - last.current < 400) return; last.current = now; lost.current = false; onTick(); };
   return (
     <View style={{ gap: 8 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: col.gap }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${id}, set type`} aria-expanded={open} onPress={() => setOpen(!open)} style={{ width: col.n, height: 48, alignItems: 'center', justifyContent: 'center' }}><T k="num" c={markOf(row) ? t.hot : t.mute}>{markOf(row) || n}</T></Pressable>
       <Num label={`${id} weight`} placeholder={kind === 'load' ? '–' : 'BW'} value={toUnit(row.w, unit)} max={unit === 'lb' ? 2204 : BOUNDS.w} dec={2} onSave={x => save({ w: fromUnit(x, unit) })} onEmpty={() => { if (kind === 'load') empty(); }} />
       <Num label={`${id} ${kind === 'hold' ? 'seconds' : 'reps'}`} placeholder="0" value={row.r} max={kind === 'hold' ? BOUNDS.hold : BOUNDS.r} dec={0} onSave={r => save({ r })} onEmpty={empty} />
-      <Pressable accessibilityRole="checkbox" accessibilityLabel={`${id} done`} aria-checked={row.done} aria-disabled={!can} disabled={!can} onPress={tick} style={({ pressed }) => ({ width: col.tick, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: row.done ? t.hot : t.ink, backgroundColor: row.done ? t.hot : 'transparent', opacity: can ? (pressed ? 0.6 : 1) : 0.3 })}><Icon name="checkmark" size={26} color={row.done ? (t.dark ? '#1A0A08' : '#FFFFFF') : t.ink} /></Pressable>
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={`${id} done`} aria-checked={row.done} aria-disabled={!can} onPress={tick} style={({ pressed }) => ({ width: col.tick, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: row.done ? t.hot : t.ink, backgroundColor: row.done ? t.hot : 'transparent', opacity: can ? (pressed ? 0.6 : 1) : 0.3 })}><Icon name="checkmark" size={26} color={row.done ? (t.dark ? '#1A0A08' : '#FFFFFF') : t.ink} /></Pressable>
     </View>
+    {why && !can && <T k="med" live>{kind === 'load' && row.w === null ? 'Enter the weight first.' : `Enter the ${kind === 'hold' ? 'seconds' : 'reps'} first.`}</T>}
     {open && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', paddingBottom: 4 }}>
       {extra ? (Object.keys(EXTRA) as Extra[]).map(x => <Chip key={x} label={EXTRA[x].name} on={x === extra} onPress={() => pick(() => onChange({ how: x === 'drop' ? undefined : x }))} />)
         : row.warm ? <Chip label="Make it a working set" onPress={() => pick(() => onChange({ warm: false }))} />
-        : <><Chip label="Warm-up" onPress={() => pick(() => onChange({ warm: true }))} />{(Object.keys(EXTRA) as Extra[]).map(x => <Chip key={x} icon="add" label={EXTRA[x].name} onPress={() => pick(() => onExtra(x))} />)}</>}
+        : <>{!extras && <Chip label="Warm-up" onPress={() => pick(() => onChange({ warm: true }))} />}{(Object.keys(EXTRA) as Extra[]).map(x => <Chip key={x} icon="add" label={EXTRA[x].name} onPress={() => pick(() => onExtra(x))} />)}</>}
       {(!!extra || !!row.warm) && <Btn kind="text" label="Remove" say={`Remove ${id}`} onPress={() => pick(onRemove)} />}
     </View>}</View>
   );

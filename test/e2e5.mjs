@@ -1,10 +1,10 @@
 // node test/e2e5.mjs <web export> <screenshot folder>
 // Fifth walkthrough: recording a run with a made-up GPS, pausing, a restart in the middle, the run page, GPX, backups with routes, and rest times.
-import { chromium } from 'playwright-core'; import { mkdirSync, readFileSync } from 'node:fs'; import { serve } from './serve.mjs';
+import { chromium } from 'playwright-core'; import { mkdirSync, readFileSync } from 'node:fs'; import { serve } from './serve.mjs'; import { goTab } from './nav.mjs';
 const [dir, out] = process.argv.slice(2); mkdirSync(out, { recursive: true }); await serve(dir, 8128); const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome-stable', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), U = 'http://localhost:8128';
 let fails = 0; const errs = [], ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, permissions: ['geolocation'], geolocation: { latitude: 48.85, longitude: 2.35, accuracy: 5 } }), p = await ctx.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message));
-const btn = n => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first(), hit = async n => { await p.waitForTimeout(550); await btn(n).click(); }, tab = async n => { await p.waitForTimeout(200); await p.getByRole('tab', { name: n }).filter({ visible: true }).last().click(); }, shot = n => p.screenshot({ path: `${out}/${n}.png` });
+const btn = n => p.getByRole('button', { name: n, exact: typeof n === 'string' }).filter({ visible: true }).first(), hit = async n => { await p.waitForTimeout(550); await btn(n).click(); }, tab = async n => { await p.waitForTimeout(200); await goTab(p, n); }, shot = n => p.screenshot({ path: `${out}/${n}.png` });
 const runs = () => p.evaluate(() => JSON.parse(localStorage['halfset:runs'] ?? '[]')), live = () => p.evaluate(() => JSON.parse(localStorage['halfset:live'] ?? 'null'));
 let m = 0; const go = async n => { for (let i = 0; i < n; i++) { m += 5.5; await ctx.setGeolocation({ latitude: 48.85 + m / 111195, longitude: 2.35 + (25 * Math.sin(m / 30)) / 73170, accuracy: 5 }); await p.waitForTimeout(800); } };
 try {

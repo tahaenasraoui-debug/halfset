@@ -1,9 +1,11 @@
 /* Written by tools/muscle-art.mjs from the 3D model. Do not edit by hand. */
 import type { Muscle } from './muscles';
 export type View = 'front' | 'back' | 'fu' | 'bu' | 'fl' | 'bl';
-/** For each view: the grey body in both themes, then one layer per muscle. */
-export const ART: Record<View, { light: number; dark: number; on: Partial<Record<Muscle, number>> }> = {
-  front: { light: require('../../assets/muscles/front-light.png'), dark: require('../../assets/muscles/front-dark.png'), on: {
+/** The six animals, from cat to polar bear. */
+export const FACES: number[] = [require('../../assets/muscles/face-0.png'), require('../../assets/muscles/face-1.png'), require('../../assets/muscles/face-2.png'), require('../../assets/muscles/face-3.png'), require('../../assets/muscles/face-4.png'), require('../../assets/muscles/face-5.png')];
+/** For each view: the grey body in both themes with each animal's head, then one layer per muscle. */
+export const ART: Record<View, { light: number[]; dark: number[]; on: Partial<Record<Muscle, number>> }> = {
+  front: { light: [require('../../assets/muscles/front-light0.png'), require('../../assets/muscles/front-light1.png'), require('../../assets/muscles/front-light2.png'), require('../../assets/muscles/front-light3.png'), require('../../assets/muscles/front-light4.png'), require('../../assets/muscles/front-light.png')], dark: [require('../../assets/muscles/front-dark0.png'), require('../../assets/muscles/front-dark1.png'), require('../../assets/muscles/front-dark2.png'), require('../../assets/muscles/front-dark3.png'), require('../../assets/muscles/front-dark4.png'), require('../../assets/muscles/front-dark.png')], on: {
     chest_up: require('../../assets/muscles/front-chest_up.png'),
     chest_mid: require('../../assets/muscles/front-chest_mid.png'),
     fdelt: require('../../assets/muscles/front-fdelt.png'),
@@ -38,7 +40,7 @@ export const ART: Record<View, { light: number; dark: number; on: Partial<Record
     obliques: require('../../assets/muscles/front-obliques.png'),
     neck: require('../../assets/muscles/front-neck.png'),
   } },
-  back: { light: require('../../assets/muscles/back-light.png'), dark: require('../../assets/muscles/back-dark.png'), on: {
+  back: { light: [require('../../assets/muscles/back-light0.png'), require('../../assets/muscles/back-light1.png'), require('../../assets/muscles/back-light2.png'), require('../../assets/muscles/back-light3.png'), require('../../assets/muscles/back-light4.png'), require('../../assets/muscles/back-light.png')], dark: [require('../../assets/muscles/back-dark0.png'), require('../../assets/muscles/back-dark1.png'), require('../../assets/muscles/back-dark2.png'), require('../../assets/muscles/back-dark3.png'), require('../../assets/muscles/back-dark4.png'), require('../../assets/muscles/back-dark.png')], on: {
     chest_up: require('../../assets/muscles/back-chest_up.png'),
     chest_mid: require('../../assets/muscles/back-chest_mid.png'),
     fdelt: require('../../assets/muscles/back-fdelt.png'),
@@ -70,9 +72,8 @@ export const ART: Record<View, { light: number; dark: number; on: Partial<Record
     soleus: require('../../assets/muscles/back-soleus.png'),
     abs: require('../../assets/muscles/back-abs.png'),
     obliques: require('../../assets/muscles/back-obliques.png'),
-    neck: require('../../assets/muscles/back-neck.png'),
   } },
-  fu: { light: require('../../assets/muscles/fu-light.png'), dark: require('../../assets/muscles/fu-dark.png'), on: {
+  fu: { light: [require('../../assets/muscles/fu-light0.png'), require('../../assets/muscles/fu-light1.png'), require('../../assets/muscles/fu-light2.png'), require('../../assets/muscles/fu-light3.png'), require('../../assets/muscles/fu-light4.png'), require('../../assets/muscles/fu-light.png')], dark: [require('../../assets/muscles/fu-dark0.png'), require('../../assets/muscles/fu-dark1.png'), require('../../assets/muscles/fu-dark2.png'), require('../../assets/muscles/fu-dark3.png'), require('../../assets/muscles/fu-dark4.png'), require('../../assets/muscles/fu-dark.png')], on: {
     chest_up: require('../../assets/muscles/fu-chest_up.png'),
     chest_mid: require('../../assets/muscles/fu-chest_mid.png'),
     fdelt: require('../../assets/muscles/fu-fdelt.png'),
@@ -101,7 +102,7 @@ export const ART: Record<View, { light: number; dark: number; on: Partial<Record
     obliques: require('../../assets/muscles/fu-obliques.png'),
     neck: require('../../assets/muscles/fu-neck.png'),
   } },
-  bu: { light: require('../../assets/muscles/bu-light.png'), dark: require('../../assets/muscles/bu-dark.png'), on: {
+  bu: { light: [require('../../assets/muscles/bu-light0.png'), require('../../assets/muscles/bu-light1.png'), require('../../assets/muscles/bu-light2.png'), require('../../assets/muscles/bu-light3.png'), require('../../assets/muscles/bu-light4.png'), require('../../assets/muscles/bu-light.png')], dark: [require('../../assets/muscles/bu-dark0.png'), require('../../assets/muscles/bu-dark1.png'), require('../../assets/muscles/bu-dark2.png'), require('../../assets/muscles/bu-dark3.png'), require('../../assets/muscles/bu-dark4.png'), require('../../assets/muscles/bu-dark.png')], on: {
     chest_up: require('../../assets/muscles/bu-chest_up.png'),
     chest_mid: require('../../assets/muscles/bu-chest_mid.png'),
     fdelt: require('../../assets/muscles/bu-fdelt.png'),
@@ -128,9 +129,8 @@ export const ART: Record<View, { light: number; dark: number; on: Partial<Record
     hipflex: require('../../assets/muscles/bu-hipflex.png'),
     abs: require('../../assets/muscles/bu-abs.png'),
     obliques: require('../../assets/muscles/bu-obliques.png'),
-    neck: require('../../assets/muscles/bu-neck.png'),
   } },
-  fl: { light: require('../../assets/muscles/fl-light.png'), dark: require('../../assets/muscles/fl-dark.png'), on: {
+  fl: { light: [require('../../assets/muscles/fl-light.png'), require('../../assets/muscles/fl-light.png'), require('../../assets/muscles/fl-light.png'), require('../../assets/muscles/fl-light.png'), require('../../assets/muscles/fl-light.png'), require('../../assets/muscles/fl-light.png')], dark: [require('../../assets/muscles/fl-dark.png'), require('../../assets/muscles/fl-dark.png'), require('../../assets/muscles/fl-dark.png'), require('../../assets/muscles/fl-dark.png'), require('../../assets/muscles/fl-dark.png'), require('../../assets/muscles/fl-dark.png')], on: {
     lats: require('../../assets/muscles/fl-lats.png'),
     erectors: require('../../assets/muscles/fl-erectors.png'),
     brachiorad: require('../../assets/muscles/fl-brachiorad.png'),
@@ -150,7 +150,7 @@ export const ART: Record<View, { light: number; dark: number; on: Partial<Record
     abs: require('../../assets/muscles/fl-abs.png'),
     obliques: require('../../assets/muscles/fl-obliques.png'),
   } },
-  bl: { light: require('../../assets/muscles/bl-light.png'), dark: require('../../assets/muscles/bl-dark.png'), on: {
+  bl: { light: [require('../../assets/muscles/bl-light.png'), require('../../assets/muscles/bl-light.png'), require('../../assets/muscles/bl-light.png'), require('../../assets/muscles/bl-light.png'), require('../../assets/muscles/bl-light.png'), require('../../assets/muscles/bl-light.png')], dark: [require('../../assets/muscles/bl-dark.png'), require('../../assets/muscles/bl-dark.png'), require('../../assets/muscles/bl-dark.png'), require('../../assets/muscles/bl-dark.png'), require('../../assets/muscles/bl-dark.png'), require('../../assets/muscles/bl-dark.png')], on: {
     lats: require('../../assets/muscles/bl-lats.png'),
     erectors: require('../../assets/muscles/bl-erectors.png'),
     brachiorad: require('../../assets/muscles/bl-brachiorad.png'),

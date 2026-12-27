@@ -29,7 +29,7 @@ export default function Switch() {
   const [id, setId] = useState<string | null>(find(q.id) ? q.id! : null), [n, setN] = useState<number | null>(null), [kind, setKind] = useState<number | null>(null), [open, setOpen] = useState(false), went = useRef(false);
   const split = find(id), own = !!split && mine.includes(split);
   const base = useMemo(() => baseSets(plan, sessions), [plan, sessions]), has = base.from === 'plan';
-  // Compared with what the current plan really gives, the same numbers the Volume tab shows.
+  // Compared with what the current plan really gives, the same numbers the Volume page shows.
   const from = has ? weeklySets(plan!) : base.sets;
   const made = useMemo(() => (split ? planFor(split, base.sets) : null), [split, base]), next = made?.plan ?? null;
   if (!split) {

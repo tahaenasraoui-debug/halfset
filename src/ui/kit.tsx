@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, type ScrollViewInstance, Text, TextInput, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSaveFailed } from '../lib/store';
 import { F, useTheme } from './theme';
@@ -63,11 +63,12 @@ export function Tabs<V extends string>({ value, options, onChange }: { value: V;
     </View>
   );
 }
-export function Screen({ title, back, right, children, footer, gap = 16 }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; gap?: number }) {
-  const t = useTheme(), i = useSafeAreaInsets();
+export function Screen({ title, back, right, children, footer, gap = 16, top }: { title: string; back?: boolean; right?: ReactNode; children: ReactNode; footer?: ReactNode; gap?: number; /** Scrolls back up when this changes. */ top?: string }) {
+  const t = useTheme(), i = useSafeAreaInsets(), list = useRef<ScrollViewInstance>(null);
+  useEffect(() => { if (top !== undefined) list.current?.scrollTo({ y: 0, animated: true }); }, [top]);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'web' ? undefined : 'padding'} style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} contentContainerStyle={{ paddingTop: i.top + 10, paddingHorizontal: 16, paddingBottom: 32 + (back && !footer ? i.bottom : 0), gap, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
+      <ScrollView ref={list} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} contentContainerStyle={{ paddingTop: i.top + 10, paddingHorizontal: 16, paddingBottom: 32 + (back && !footer ? i.bottom : 0), gap, width: '100%', maxWidth: 620, alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
           {back && <View style={{ marginLeft: -12 }}><IconBtn name="chevron-back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /></View>}
           <View style={{ flex: 1 }}><T k="h1">{title}</T></View>
@@ -76,7 +77,7 @@ export function Screen({ title, back, right, children, footer, gap = 16 }: { tit
         {children}
       </ScrollView>
       <NotSaved />
-      {footer && <View style={{ borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 + (back ? i.bottom : 0) }}><View style={{ width: '100%', maxWidth: 588, alignSelf: 'center' }}>{footer}</View></View>}
+      {footer && <View style={{ borderTopWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 16, paddingTop: 10, paddingBottom: back ? 10 + i.bottom : 22 }}><View style={{ width: '100%', maxWidth: 588, alignSelf: 'center' }}>{footer}</View></View>}
     </KeyboardAvoidingView>
   );
 }
@@ -92,7 +93,7 @@ export function Input({ value, onChange, placeholder, numeric, max = 60, label, 
   return <TextInput accessibilityLabel={label} autoFocus={auto} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={t.mute} maxLength={max} multiline={multiline} selectTextOnFocus={numeric} inputMode={numeric ? 'decimal' : email ? 'email' : code ? 'numeric' : undefined} autoCorrect={false} secureTextEntry={!!secret} autoCapitalize={secret || email ? 'none' : undefined}
     autoComplete={secret === 'new' ? 'new-password' : secret ? 'current-password' : email ? 'email' : code ? 'one-time-code' : undefined} textContentType={secret === 'new' ? 'newPassword' : secret ? 'password' : email ? 'username' : code ? 'oneTimeCode' : undefined}
     onFocus={() => setOn(true)} onBlur={() => { setOn(false); onBlur?.(); }} selectionColor={t.hot}
-    style={[{ minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: on ? t.ink : t.edge, backgroundColor: t.card, color: t.ink, paddingHorizontal: 12, paddingVertical: 10, fontFamily: numeric ? F.num : F.body, fontSize: numeric ? 22 : 16 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null, style]} />;
+    style={[{ minWidth: 0, minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: on ? t.ink : t.edge, backgroundColor: t.card, color: t.ink, paddingHorizontal: 12, paddingVertical: 10, fontFamily: numeric ? F.num : F.body, fontSize: numeric ? 22 : 16 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null, style]} />;
 }
 export function Stepper({ value, onChange, min = 1, max = 20, label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; label: string }) {
   return <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -104,7 +105,7 @@ export function Stepper({ value, onChange, min = 1, max = 20, label }: { value: 
 /** Moves a date a day at a time, never into the future. */
 export function DayPick({ at, onChange }: { at: number; onChange: (at: number) => void }) {
   const to = (by: number) => { const d = new Date(at); d.setDate(d.getDate() + by); return d.getTime(); }, now = useNow(60000), d = new Date(at), same = d.toDateString() === new Date(now).toDateString();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 }}><IconBtn name="chevron-back" label="A day earlier" onPress={() => onChange(to(-1))} /><View style={{ flex: 1, alignItems: 'center' }}><T k="med" live>{same ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</T></View><IconBtn name="chevron-forward" label="A day later" disabled={same || to(1) > now} onPress={() => onChange(to(1))} /></View>;
+  return <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: -10 }}><IconBtn name="chevron-back" label="A day earlier" onPress={() => onChange(to(-1))} /><View style={{ flex: 1, alignItems: 'center' }}><T k="med" live>{same ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</T></View><IconBtn name="chevron-forward" label="A day later" disabled={same || d.getTime() > now} onPress={() => onChange(Math.min(to(1), Date.now()))} /></View>;
 }
 export function NotSaved() { const t = useTheme(); return useSaveFailed() ? <View style={{ borderTopWidth: 2, borderColor: t.hot, backgroundColor: t.card, paddingHorizontal: 16, paddingVertical: 10 }}><T k="med" live>{'Not saved. The phone\'s storage is full. Free some space, then try again.'}</T></View> : null; }
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {

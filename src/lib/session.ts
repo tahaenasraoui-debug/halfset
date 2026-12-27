@@ -1,21 +1,23 @@
 import { repsFor, getEx, volumeOf, type SetsByEx } from './volume';
-import { advise, lastTime, makeRows, type LoggedEx, type Session } from './log';
+import { isWork, advise, bestSet, carryOver, lastFor, makeRows, tooHeavy, type LoggedEx, type Session } from './log';
 import { advance, buildPlan, edited, isRest, LIMITS, MARGIN, nextTraining, weeklySets, worst, type Plan, type PlanDay, type PlanItem } from './plan';
 import type { Split } from '../data/splits';
 import { DAY_MS } from './log';
 import { fromUnit, get, set, toUnit, uid } from './store';
 
 export function build(item: PlanItem, light = false): LoggedEx {
-  const d = get(), e = getEx(item.ex, d.lib), last = lastTime(d.sessions, item.ex);
-  const kind = e?.kind ?? 'load';
+  const d = get(), e = getEx(item.ex, d.lib), kind = e?.kind ?? 'load', last = lastFor(d.sessions, item.ex, item.lo, item.hi, kind);
   return { ex: item.ex, lo: item.lo, hi: item.hi, ...(item.link ? { link: true } : {}), sets: makeRows(item, last?.sets, adviceFor(item.ex, item.lo, item.hi, kind, light)) };
 }
 /** Works in the unit on screen, so pounds go up in round pounds. */
 export function adviceFor(ex: string, lo: number, hi: number, kind: 'load' | 'body' | 'assist' | 'hold', light = false) {
-  const d = get(), last = lastTime(d.sessions, ex);
+  const d = get(), last = lastFor(d.sessions, ex, lo, hi, kind);
   const small = ['Dumbbell', 'Cable'].includes(getEx(ex, d.lib)?.equip ?? '');
   const step = d.unit === 'lb' ? 5 : small ? 2 : 2.5;
-  const a = advise(last?.sets.map(s => ({ ...s, w: toUnit(s.w, d.unit) })), lo, hi, kind, step, light ? 'Lighter week. Same weight, fewer sets.' : last && Date.now() - last.at > 21 * DAY_MS ? `${Math.floor((Date.now() - last.at) / (7 * DAY_MS))} weeks since last time. Start where you were, or lighter.` : '');
+  const was = last?.sets.map(s => ({ ...s, w: toUnit(s.w, d.unit) }));
+  if (last?.far && kind === 'load') { const top = bestSet(was!, kind)!, w = carryOver(was!, lo, step); if (w) return { w: fromUnit(w, d.unit), r: lo, up: true, why: `Last time was ${top.w} ${d.unit} for ${top.r}. For ${lo === hi ? lo : `${lo} to ${hi}`} reps, start around ${w}.` }; }
+  if (kind === 'load' && !light && was) { const w = tooHeavy(was, last!.before?.map(s => ({ ...s, w: toUnit(s.w, d.unit) })), lo, step); if (w) return { w: fromUnit(w, d.unit), r: lo, up: true, why: `Under ${lo} reps twice in a row. Go down to ${w} ${d.unit} and build back up.` }; }
+  const a = advise(was, lo, hi, kind, step, light ? 'Lighter week. Same weight, fewer sets.' : last && Date.now() - last.at > 21 * DAY_MS ? `${Math.floor((Date.now() - last.at) / (7 * DAY_MS))} weeks since last time. Start where you were, or lighter.` : '');
   return a && { ...a, why: a.why.replace(/(Add|Take off) ([\d.]+)\.$/, `$1 $2 ${d.unit}.`), w: fromUnit(a.w, d.unit) };
 }
 export function startSession(day: number | null) {
@@ -34,7 +36,7 @@ export const editDays = (f: (d: PlanDay, i: number) => PlanDay) => set(s => {
   const days = s.plan.days.map(f), k = s.active ? dayOf(s.active, s.plan) : null, hit = k !== null && days[k] !== s.plan.days[k];
   return { plan: edited(s.plan, { ...s.plan, days }), ...(hit ? { active: { ...s.active!, name: days[k!].name, planEdited: true } } : {}) };
 });
-export const swapEverywhere = (from: string, to: string) => editDays(d => (d.items.some(y => y.ex === from) ? { ...d, items: d.items.map(y => (y.ex === from ? { ...y, ...defaultItem(to), sets: y.sets } : y)) } : d));
+export const swapEverywhere = (from: string, to: string) => editDays(d => (d.items.some(y => y.ex === from) ? { ...d, items: d.items.map(y => (y.ex === from ? { ...y, ...inPlaceOf(y, to) } : y)) } : d));
 /** Deletes a home-made lift from the split and from every version kept of it. Logged sets stay. */
 export const deleteCustom = (id: string) => set(d => {
   const { [id]: _, ...custom } = d.lib.custom, { [id]: __, ...credits } = d.lib.credits;
@@ -79,12 +81,17 @@ export const without = <T extends { link?: boolean }>(xs: T[], k: number): T[] =
 /** Sets already done stay with the old lift. The rest, and the superset, go to the new one. */
 export const swapLift = (k: number, id: string) => edit(s => {
   const old = s.items[k]; if (!old) return s;
-  const kept = old.sets.filter(x => x.done), next: LoggedEx = { ...build({ ...defaultItem(id), sets: Math.max(1, old.sets.length - kept.length) }, !!s.light), ...(old.link ? { link: true } : {}) };
+  const kept = old.sets.filter(x => x.done), next: LoggedEx = { ...build({ ...inPlaceOf(old, id), sets: Math.max(1, old.sets.length - kept.length) }, !!s.light), ...(old.link ? { link: true } : {}) };
   const items = s.items.map(x => (x.part === old.ex ? { ...x, part: id } : x)); items[k] = next;
   // What was done stays next to it, but never between two lifts of a superset.
   if (kept.length) { const { link: _, ...was } = old; let at = k; if (items[k - 1]?.link) { at = k + 1; while (items[at - 1]?.link && at < items.length) at++; } items.splice(at, 0, { ...was, sets: kept, part: id }); }
   return { ...s, items: items.slice(0, 60) };
 });
+/** A lift for another one. A rep range set by hand stays, unless one is counted in seconds. */
+export function inPlaceOf(was: { ex: string; lo: number; hi: number }, ex: string): Omit<PlanItem, 'sets'> {
+  const { sets: _, ...d } = defaultItem(ex), own = defaultItem(was.ex), hold = (id: string) => getEx(id, get().lib)?.kind === 'hold';
+  return (was.lo !== own.lo || was.hi !== own.hi) && hold(was.ex) === hold(ex) ? { ...d, lo: was.lo, hi: was.hi } : d;
+}
 export const defaultItem = (ex: string): PlanItem => { const e = getEx(ex, get().lib), [lo, hi] = e ? repsFor(e) : [6, 10]; return { ex, sets: 2, lo, hi }; };
 /** The workout as planned: a lift swapped halfway counts as one, with all its sets. */
 const whole = (xs: LoggedEx[]): LoggedEx[] => {
@@ -127,8 +134,17 @@ export function finish(): Session | null {
   if (!a) return null;
   const items = a.items.map(({ part: _, ...l }) => ({ ...l, sets: l.sets.filter(s => s.done && (s.r ?? 0) > 0).map(({ add: _a, from: _f, ...r }) => r) })).filter(l => l.sets.length);
   if (!items.length) { set({ active: null, lastSet: null }); return null; }
+  // Warm-ups alone are kept, but the planned day still has to be done.
+  const work = items.some(l => l.sets.some(isWork));
   // Left open for hours: it ended with the last set.
   const last = get().lastSet, now = Date.now(), s: Session = { ...a, items, end: last && last > a.start && now - last > 3600000 ? last : now };
-  const ok = set({ active: null, lastSet: null, sessions: [...sessions, s], ...(a.light ? { light: Math.max(0, get().light - 1) } : {}), ...(plan && dayOf(a, plan) !== null ? { plan: advance(plan, a.day!, sessions.some(x => x.day === a.day && x.split === a.split && x.start > a.start - plan.days.length * DAY_MS)) } : {}) });
+  const ok = set({ active: null, lastSet: null, sessions: [...sessions, s], ...(a.light && work ? { light: Math.max(0, get().light - 1) } : {}), ...(plan && work && dayOf(a, plan) !== null ? { plan: advance(plan, a.day!, sessions.some(x => x.day === a.day && x.split === a.split && x.start > a.start - plan.days.length * DAY_MS)) } : {}) });
   return ok || !get().active ? s : null;
+}
+/** One set of skill work, outside a workout. Everything from one day shares a workout in the log. During a workout it goes there. */
+export function logSkill(ex: string, r: number, target: number, now = Date.now()): boolean {
+  const row = { w: null, r, done: true }, put = (s: Session): Session => { const i = s.items.findIndex(x => x.ex === ex); return { ...s, items: i < 0 ? [...s.items, { ex, lo: target, hi: target, sets: [row] }] : s.items.map((x, k) => (k === i ? { ...x, sets: [...x.sets.filter(y => y.done), row, ...x.sets.filter(y => !y.done)].slice(0, 40) } : x)) }; };
+  if (get().active) return set(d => ({ active: put(d.active!) }));
+  const day = new Date(now).toDateString();
+  return set(d => { const was = d.sessions.find(s => s.id.startsWith('skill-') && new Date(s.start).toDateString() === day); return { sessions: was ? d.sessions.map(s => (s === was ? { ...put(s), end: now } : s)) : [...d.sessions, put({ id: `skill-${uid()}`, name: 'Skill practice', start: now, end: now, items: [] })] }; });
 }

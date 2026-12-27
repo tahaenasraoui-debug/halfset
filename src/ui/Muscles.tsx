@@ -3,14 +3,15 @@ import { Image, View, type ImageSourcePropType } from 'react-native';
 import { ART, type View as Side } from '../data/muscleArt';
 import type { Muscle } from '../data/muscles';
 import type { Credits } from '../data/patterns';
+import { useStore } from '../lib/store';
 import { volumeOf, type Lib } from '../lib/volume';
 import { sideOf } from './side';
 import { useTheme } from './theme';
 
 type Heat = Partial<Record<Muscle, number>>;
 function Layers({ side, heat, w, h }: { side: Side; heat: Heat; w: number; h: number }) {
-  const t = useTheme(), a = ART[side], at = { position: 'absolute', width: w, height: h } as const;
-  return <View style={{ width: w, height: h }}><Image source={(t.dark ? a.dark : a.light) as ImageSourcePropType} style={at} />{(Object.entries(heat) as [Muscle, number][]).map(([m, v]) => (v > 0 && a.on[m] ? <Image key={m} source={a.on[m] as ImageSourcePropType} tintColor={t.hot} style={[at, { opacity: Math.min(1, 0.25 + 0.75 * v) }]} /> : null))}</View>;
+  const t = useTheme(), { tier } = useStore('tier'), a = ART[side], at = { position: 'absolute', width: w, height: h } as const;
+  return <View style={{ width: w, height: h }}><Image source={(t.dark ? a.dark : a.light)[tier] as ImageSourcePropType} style={at} />{(Object.entries(heat) as [Muscle, number][]).map(([m, v]) => (v > 0 && a.on[m] ? <Image key={m} source={a.on[m] as ImageSourcePropType} tintColor={t.hot} style={[at, { opacity: Math.min(1, 0.25 + 0.75 * v) }]} /> : null))}</View>;
 }
 const hide = { accessible: false, 'aria-hidden': true, importantForAccessibility: 'no-hide-descendants' as const, pointerEvents: 'none' as const };
 /** The muscles of one lift, close up. The name next to it says the same, so screen readers skip it. */

@@ -68,3 +68,71 @@ Round 7, the run recorder itself:
 - [x] 29. "Delete all data" left a run recording in the background.
 - [ ] 30. (Needs the phone) Some phones stop recording to save battery. The run then waits on pause and loses nothing before that.
 - [ ] 31. (Before a Play Store release) `USE_EXACT_ALARM` is meant for alarm and timer apps, and Google may ask why. Without it the rest buzz can come late.
+
+Round 8, training logic, half a year simulated:
+
+- [x] 32. (High) A lift done heavy one day and light another filled the light day with the heavy weight. Each rep range now has its own last time, and a new range starts from a careful estimate.
+- [x] 33. (High) Missing the minimum reps kept saying "keep the load" for ever. After two misses in a row it suggests about 7% less.
+
+Round 9, imports, 20 real formats:
+
+- [x] 34. (High) Workouts shared from Strong and Hevy ("Set 1: 80 kg x 8") came in with wrong sets, reps and names.
+- [x] 35. (High) Tables from a spreadsheet or chat lost their sets, and "### Lower A" was read as a back extension.
+- [x] 36. "3 x max" dropped the lift, "3 x 1:00" was 1 second, "8/10/12" lost its range, warm-up sets were counted.
+- [x] 37. A history file with months in French, Spanish, German, Italian or Portuguese was refused. Accents were cut from names.
+
+Round 10, random tapping (`test/monkey.mjs`), small and dark screens:
+
+- [x] 38. Save was cut off next to body weight on a 320 wide screen in the browser.
+- [x] 39. Day names in the Split tab broke into one word per line on small phones.
+- [x] 40. Long run times ran into the pace.
+
+Round 11, sync and backups:
+
+- [x] 41. (High) Deleting a run on one phone left its map, with the owner's home on it, on the other.
+- [x] 42. Restoring a backup was followed by a reminder to make one.
+- [ ] 43. Lift names in other languages are not matched. They are shown to pick by hand.
+
+Round 12, the ideas for the stats page, before building them:
+
+- [x] 44. Bronze, silver and gold for organs: dropped. Every app has them. The body itself changes instead.
+- [x] 45. One huge session must not grow a muscle. Growth counts weeks with at least 3 sets.
+- [x] 46. (High) Food must never reward eating less. Only days near your own target count, far under is a miss, and targets under 1,200 kcal are refused.
+- [x] 47. A bad week must not punish. Only the glow fades quickly. Animals and bandanas are kept for good.
+- [x] 48. Seven tabs do not fit a phone. Food and sleep share one, and each part can be switched off.
+
+Round 13, looking at it:
+
+- [x] 49. (High) The model's own face was frightening, then the smooth head looked like an alien. Now it is a cat, dog, seal, black bear, brown bear or polar bear, by all parts in use together.
+- [x] 50. Neck muscles were hidden by the fur, and poked through a grey sheet in patches.
+- [x] 51. A banana was first offered as a mashed cup, almost double. Medium sizes come first now.
+- [x] 52. Portions such as ".5 breast, bone and skin removed (yield from..." are written properly.
+- [x] 53. Tapping a part on a small phone left the body off the screen.
+- [x] 54. A day of quick entries showed 34 lines of "no data".
+- [x] 55. Short barcodes on small American packs could not be read.
+- [x] 56. The camera moved in slower on slow phones.
+- [ ] 57. (Needs the phone) Barcode camera, offline map, speed of the 3D body.
+- [ ] 58. Hills in 3D are not possible with the phone map library. Buildings and a tilted view are.
+
+## Round 14: a code reviewer and three testers
+
+- [x] 59. New: animals in the order cat, dog, seal, black bear, brown bear, polar bear. Nine dances and six poses with real joints instead of one stiff pose.
+- [x] 60. (High) A tiny diet earned full marks when the calorie box was empty. No day under 1,200 kcal counts now, and protein, carbs and fat that add up to less are refused.
+- [x] 61. (High) Changing a target rewrote the past. Every day and night is judged by the target it had.
+- [x] 62. (High) Losing GPS or its permission during a run looked like standing still. It says so now.
+- [x] 63. (High) A half-built split was lost on Back or a restart. It is kept until it is saved.
+- [x] 64. (High) Correcting a mistyped weight left the wrong one in the later sets.
+- [x] 65. (High) Imports took 31 February and the year 2062.
+- [x] 66. (High) Backups with only food or sleep were refused, and restoring said nothing about them.
+- [x] 67. Opening You prepared the whole body again every time. It is done once now.
+- [x] 68. Warm-ups alone no longer finish a planned day. A drop set can no longer hang on a warm-up. A swap keeps a rep range set by hand.
+- [x] 69. The greyed-out tick says what is missing. Unticking a mistake puts the rest clock back.
+- [x] 70. Saving the split in use updates the plan too.
+- [x] 71. Running cannot be switched off during a run. More than 100 runs can be seen. A pace nobody can run is asked about.
+- [x] 72. A nap is not "last night". 1,234 kcal stays 1,234. A saved meal does not hide missing vitamin data.
+- [x] 73. Deleting everything, or signing out with it, also deletes saved maps, half-typed runs and the map setting.
+- [x] 74. The account page names food and sleep before asking for consent.
+- [ ] 75. (Left as it is) Switching parts off can bring the next animal sooner, because only the parts in use count.
+- [ ] 76. (Left as it is) Importing the same file again skips workouts already in the log. The import page says so before the first time.
+- [ ] 77. (Left as it is) The offer to keep a changed day is gone if the app closes on the "Saved" page.
+- [ ] 78. (Needs the phone) Very large system text on the Food and You pages, GPS loss, the rest buzz.

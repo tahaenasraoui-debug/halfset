@@ -19,7 +19,7 @@ export function Start() {
     <Screen title="Set up your split" footer={<View style={{ gap: 8 }}><T k="mute">Not medical advice. Stop if something hurts.</T><Btn label="Use this split" onPress={() => set({ plan: starterPlan(gear, split, dose) })} /></View>}>
       <T>You can change every lift and the split later.</T>
       <Card><T k="h2">What you train with</T>{STARTERS.map(s => <Pick key={s.id} on={gear === s.id} title={s.name} sub={s.note} onPress={() => setGear(s.id)} />)}</Card>
-      <Card><T k="h2">Split</T>{SPLITS.filter(s => s.common).map(s => <Pick key={s.id} on={split === s.id} title={s.name} sub={`${Math.round(perWeek(s) * 10) / 10} a week, ${often(s)}`} onPress={() => setSplit(s.id)}><Week days={s.days} /></Pick>)}<T k="mute">{`${SPLITS.filter(s => !s.common).length} more in the Split tab.`}</T></Card>
+      <Card><T k="h2">Split</T>{SPLITS.filter(s => s.common).map(s => <Pick key={s.id} on={split === s.id} title={s.name} sub={`${Math.round(perWeek(s) * 10) / 10} a week, ${often(s)}`} onPress={() => setSplit(s.id)}><Week days={s.days} /></Pick>)}<T k="mute">{`${SPLITS.filter(s => !s.common).length} more under Split.`}</T></Card>
       <Card style={{ gap: 8 }}><T k="h2">Weekly sets</T><Tabs<Dose> value={dose} options={[['low', 'Low'], ['mid', 'Medium'], ['high', 'High']]} onChange={setDose} /><T k="mute">{`${total} sets a week. ${dose === 'low' ? 'Works when nearly every set goes to failure.' : dose === 'mid' ? 'Stop most sets 0 to 2 reps before failure.' : 'Longer sessions, and more to recover from.'}`}</T></Card>
       <Tabs value={unit} options={[['kg', 'Kilograms'], ['lb', 'Pounds']]} onChange={u => set({ unit: u })} />
       <Card style={{ gap: 4 }}>

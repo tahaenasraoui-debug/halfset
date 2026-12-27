@@ -13,10 +13,12 @@ const S: [string, string, string, string][] = [
   ['Heavy or light', 'Sets taken to failure built similar size across loads. Heavy ones were better for max strength.', 'Schoenfeld and others, 2017', '10.1519/jsc.0000000000002200'],
   ['A week off', 'One full week off in the middle of a program did not help growth, and lower-body strength ended slightly behind.', 'Coleman and others, 2024', '10.7717/peerj.16777'],
   ['Running and lifting', 'Adding endurance work did not reduce size or max strength. Explosive strength dropped slightly, more when both were in one session.', 'Schumann and others, 2022', '10.1007/s40279-021-01587-7'],
+  ['Protein', 'Eating more protein helped lifters gain muscle, with no clear extra gain past about 1.6 g per kg of body weight a day.', 'Morton and others, 2018', '10.1136/bjsports-2017-097608'],
 ];
 export default function Sources() {
   return <Screen title="Where the numbers come from" back>
     <T>These are averages over groups of people. Your own log is better evidence about you.</T>
     <Card style={{ gap: 18 }}>{S.map(([h, x, who, doi]) => <View key={doi} style={{ gap: 2 }}><T k="h2">{h}</T><T>{x}</T><Btn kind="text" icon="open-outline" label={who} onPress={() => { Linking.openURL(`https://doi.org/${doi}`).catch(() => {}); }} style={{ alignSelf: 'flex-start' }} /></View>)}</Card>
+    <Card style={{ gap: 8 }}><T k="h2">Other numbers</T><T>The line of 150 minutes of running a week is what the World Health Organization advises adults for moderate activity.</T><T>Vitamin and mineral percentages use the daily values of the U.S. Food and Drug Administration.</T><T>How fast the animal grows and changes is our own rule for showing steady training. It does not measure your real muscles, lungs, stomach or brain.</T><T k="mute">Food and sleep numbers are a log, not medical advice. If eating or sleeping is a struggle, talk to a doctor.</T></Card>
   </Screen>;
 }

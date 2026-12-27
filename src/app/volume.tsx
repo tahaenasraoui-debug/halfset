@@ -2,17 +2,17 @@ import { router } from 'expo-router';
 import { useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { GROUPS, GROUP_OF, MUSCLES, type GroupId, type Muscle } from '../../data/muscles';
-import { DAY_MS, doneSets } from '../../lib/log';
-import { weeklySets } from '../../lib/plan';
-import { useStore } from '../../lib/store';
-import { fmt, getEx, volumeOf } from '../../lib/volume';
-import { Body } from '../../ui/Body';
-import { Card, Icon, Line, Screen, T, Tabs } from '../../ui/kit';
-import { useTheme } from '../../ui/theme';
-import { useNow } from '../../ui/useNow';
+import { GROUPS, GROUP_OF, MUSCLES, type GroupId, type Muscle } from '../data/muscles';
+import { DAY_MS, doneSets } from '../lib/log';
+import { weeklySets } from '../lib/plan';
+import { useStore } from '../lib/store';
+import { fmt, getEx, volumeOf } from '../lib/volume';
+import { Body } from '../ui/Body';
+import { Card, Icon, Line, Screen, T, Tabs } from '../ui/kit';
+import { useTheme } from '../ui/theme';
+import { useNow } from '../ui/useNow';
 
-export { ErrorBoundary } from '../../ui/Crash';
+export { ErrorBoundary } from '../ui/Crash';
 type View_ = 'plan' | 'week' | 'avg';
 export default function VolumeTab() {
   const { plan, sessions, lib } = useStore('plan', 'sessions', 'lib'); const t = useTheme(), focused = useIsFocused();
@@ -32,7 +32,7 @@ export default function VolumeTab() {
   const max = Math.max(6, ...Object.values(v.groups));
   const empty = !Object.values(v.groups).some(Boolean);
   return (
-    <Screen title="Weekly volume">
+    <Screen title="Weekly volume" back>
       <Tabs<View_> value={mode} onChange={m => { setMode(m); setOpen(null); }} options={[['plan', 'Planned'], ['week', 'Last 7 days'], ['avg', '4-week avg']]} />
       {focused && <Body heat={heat} xray={open ? undefined : false} height={360} onPick={m => setOpen(o => (o === GROUP_OF[m] ? null : GROUP_OF[m]))} />}
       {empty ? <T k="mute">{mode === 'plan' ? 'No split yet, so nothing is planned.' : 'No sets logged in this window yet.'}</T> : <T k="mute">Direct work counts 1, indirect work 0.5. Tap a muscle to see which lifts it comes from.</T>}
