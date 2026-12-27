@@ -1,15 +1,17 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { parseGlb } from '../src/ui/bodyScene';
+import { readBody, withHead } from '../src/ui/bodyFile';
 import { beatsOf, blend, DANCES, MOVES, ORDER, POSES, REST } from '../src/ui/moves';
-import { Rig, weigh } from '../src/ui/rig';
-const b = readFileSync('assets/model/body.glb'), parts = parseGlb(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); for (const p of parts) weigh(p.geo, p.key);
-const rig = new Rig(new THREE.Vector3(0, -0.86, 0)), v = new THREE.Vector3(), o = new THREE.Vector3();
+import { Rig } from '../src/ui/rig';
+const b = readFileSync('assets/model/body.bin'), data = readBody(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer), whole = withHead(data, 5);
+const rig = new Rig(new THREE.Vector3(...data.at)), v = new THREE.Vector3(), o = new THREE.Vector3();
 /** Where every tenth point ends up. */
-function each(f: (now: THREE.Vector3, key: string, was: THREE.Vector3) => void) { for (const p of parts) { const a = p.geo.attributes, e = p.key.includes('skeleton') ? 10 : 4; for (let i = 0; i < a.position.count; i += e) { o.fromBufferAttribute(a.position as THREE.BufferAttribute, i); o.y -= 0.86; const s = new THREE.Vector3(); for (let j = 0; j < 4; j++) { const w = a.pull.getComponent(i, j); if (w) s.addScaledVector(v.copy(o).applyMatrix4(rig.mats[a.bone.getComponent(i, j)]), w); } f(s, p.key, o); } } }
+function each(f: (now: THREE.Vector3, key: string, was: THREE.Vector3) => void) { for (const p of whole.parts) for (let i = p.v; i < p.v + p.vn; i += 4) { o.fromArray(whole.pos, i * 3).divideScalar(32767); const s = new THREE.Vector3(); for (let j = 0; j < 4; j++) { const w = whole.pull[i * 4 + j] / 255; if (w) s.addScaledVector(v.copy(o).applyMatrix4(rig.mats[whole.bone[i * 4 + j]]), w); } f(s, p.key, o); } }
 describe('his joints', () => {
-  it('every point is held by bones that add up to one', () => { for (const p of parts) for (let i = 0; i < p.geo.attributes.pull.count; i++) { let s = 0; for (let j = 0; j < 4; j++) s += p.geo.attributes.pull.getComponent(i, j); expect(Math.abs(s - 1)).toBeLessThan(1e-4); } });
+  it('every point is held by bones that add up to one', () => { for (let i = 0; i < whole.pull.length; i += 4) expect(whole.pull[i] + whole.pull[i + 1] + whole.pull[i + 2] + whole.pull[i + 3]).toBe(255); });
+  it('each head fits on the body and every corner is a real point', () => { data.heads.forEach((_, t) => { const w = withHead(data, t); expect(w.pos.length).toBe(w.count * 3); expect(w.head.ring.length).toBe(64); for (const p of w.parts) for (let i = p.i; i < p.i + p.in; i++) if (w.idx[i] < p.v || w.idx[i] >= p.v + p.vn) throw new Error(`${p.key} ${i}`); }); });
+  it('is light enough for a slow phone', () => { expect(whole.idx.length / 3).toBeLessThan(70000); expect(b.length).toBeLessThan(3e6); });
   // The model's own knee is a little crooked and ours is a straight hinge, so it may move by up to 2 cm.
   it('standing still changes almost nothing', () => { rig.set(REST); let far = 0; each((n, _, w) => { far = Math.max(far, n.distanceTo(w)); }); expect(far).toBeLessThan(0.02); });
   for (const m of MOVES) it(`${m.name}: no broken numbers, nothing under the floor, nothing flying off`, () => {

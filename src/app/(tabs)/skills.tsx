@@ -1,11 +1,11 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { TREES } from '../../data/trees';
 import { BANDS, bandFor, bests, nextBand, reached, stepsDone } from '../../lib/growth';
 import { cleanNum, cleanText, tidyNum } from '../../lib/log';
 import { logSkill } from '../../lib/session';
-import { set, uid, useStore, type Tree } from '../../lib/store';
+import { set, uid, useStore, useStoreWhen, type Tree } from '../../lib/store';
 import { getCredits, getEx } from '../../lib/volume';
 import { Btn, Card, Icon, IconBtn, Input, Line, Screen, Sheet, Stepper, T } from '../../ui/kit';
 import { HoldTimer } from '../../ui/HoldTimer';
@@ -31,7 +31,7 @@ function Column({ steps, b, open, first }: { steps: Step[]; b: Record<string, nu
   return <View style={{ alignItems: 'stretch' }}>{steps.map((s, i) => <View key={s.ex}>{(i > 0 || !first) && <Stem on={i < n || (i === 0 && !first && n > 0)} />}<View style={{ paddingVertical: 4 }}><Node s={s} at={i < n ? 'done' : i === n ? 'now' : 'later'} best={b[s.ex] ?? 0} onPress={() => open(s)} /></View></View>)}</View>;
 }
 export default function Skills() {
-  const { sessions, active, trees, lib, wear } = useStore('sessions', 'active', 'trees', 'lib', 'wear'), t = useTheme(), all = useMemo(() => (active ? [...sessions, active] : sessions), [sessions, active]), b = bests(all), n = stepsDone(all, trees), band = bandFor(n), next = nextBand(n);
+  const { sessions, active, trees, lib, wear } = useStoreWhen(useIsFocused(), 'sessions', 'active', 'trees', 'lib', 'wear'), t = useTheme(), all = useMemo(() => (active ? [...sessions, active] : sessions), [sessions, active]), b = bests(all), n = stepsDone(all, trees), band = bandFor(n), next = nextBand(n);
   const [step, setStep] = useState<Step | null>(null), [make, setMake] = useState<Tree | 'new' | null>(null), color = band >= 0 ? BANDS[Math.min(band, wear ?? band)].color : t.line;
   return <Screen title="Skills" right={<IconBtn name="add" label="Make your own path" onPress={() => setMake('new')} />}>
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ width: 44, height: 14, borderRadius: 3, backgroundColor: color, borderWidth: 1, borderColor: t.edge }} /><View style={{ flex: 1 }}><T k="med">{`${n} ${n === 1 ? 'step' : 'steps'} done`}</T><T k="mute">{next ? `${next.at - n} more for ${next.name === 'Orange' ? 'an' : 'a'} ${next.name.toLowerCase()} bandana` : 'Every bandana is yours'}</T></View></View>

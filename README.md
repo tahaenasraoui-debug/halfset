@@ -60,7 +60,7 @@ Parts you switch off don't count against you. One huge session won't grow a musc
 
 [**Wide, for YouTube**](trailer/halfset-horizontal.mp4) · [**Tall, for TikTok and Reels**](trailer/halfset-vertical.mp4)
 
-30 seconds, drawn from the real app. The funk and hard-bass tune is original too: [`tools/trailer/music.py`](tools/trailer/music.py) writes it from nothing.
+34 seconds, drawn from the real app, with an old program going in as a screenshot. The funk and hard-bass tune is original too: [`tools/trailer/music.py`](tools/trailer/music.py) writes it from nothing.
 
 ## Run it
 

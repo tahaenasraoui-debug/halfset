@@ -2,16 +2,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { EX_BY_ID, LADDERS, slug, type Equip, type Kind } from '../data/exercises';
+import { EX_BY_ID, LADDERS, slug, type Equip, type Exercise, type Kind } from '../data/exercises';
 import type { GroupId } from '../data/muscles';
 import { PATTERNS, type PatternId } from '../data/patterns';
 import { cleanText, working, type Session } from '../lib/log';
 import { set, useStore, uid } from '../lib/store';
 import { Btn, Card, Chip, Icon, IconBtn, Input, Line, NotSaved, Sheet, T, Tabs } from '../ui/kit';
-import { ExRow, GroupChips, useSearch } from '../ui/Picker';
+import { ExRow, GroupChips, ROWS, useSearch } from '../ui/Picker';
 import { useTheme } from '../ui/theme';
 
 export { ErrorBoundary } from '../ui/Crash';
+const show = (id: string) => router.push(`/exercise/${id}`), row = ({ item }: { item: Exercise }) => <ExRow e={item} onPick={show} />;
 export default function Exercises() {
   const t = useTheme(), i = useSafeAreaInsets(); const [tab, setTab] = useState<'all' | 'skills'>('all'), [q, setQ] = useState(''), [g, setG] = useState<GroupId | null>(null), [make, setMake] = useState(false);
   const list = useSearch(q, g);
@@ -19,8 +20,8 @@ export default function Exercises() {
   return (
     <View style={{ flex: 1, backgroundColor: t.bg, paddingTop: i.top + 10 }}>
       <View style={{ width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 16, gap: 8, paddingBottom: 6 }}>{head}<Tabs value={tab} onChange={setTab} options={[['all', 'All lifts'], ['skills', 'Skill ladders']]} />{tab === 'all' && <><Input label="Search exercises" value={q} onChange={setQ} placeholder="Search by any name" /><GroupChips value={g} onChange={setG} /></>}</View>
-      {tab === 'all' ? <FlatList data={list} keyExtractor={e => e.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" initialNumToRender={14} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, width: '100%', maxWidth: 620, alignSelf: 'center' }} ItemSeparatorComponent={Line}
-        ListEmptyComponent={<View style={{ gap: 12, paddingVertical: 24 }}><T>{`Nothing called "${q}".`}</T><Btn kind="line" icon="add" label="Create it" onPress={() => setMake(true)} /></View>} renderItem={({ item }) => <ExRow e={item} onPress={() => router.push(`/exercise/${item.id}`)} />} /> : <Skills />}
+      {tab === 'all' ? <FlatList data={list} keyExtractor={e => e.id} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" {...ROWS} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, width: '100%', maxWidth: 620, alignSelf: 'center' }} ItemSeparatorComponent={Line}
+        ListEmptyComponent={<View style={{ gap: 12, paddingVertical: 24 }}><T>{`Nothing called "${q}".`}</T><Btn kind="line" icon="add" label="Create it" onPress={() => setMake(true)} /></View>} renderItem={row} /> : <Skills />}
       <NotSaved />
       <Create open={make} start={q} onClose={() => setMake(false)} />
     </View>

@@ -58,6 +58,8 @@ PUBLIC COPY (ShareAlike)
   https://github.com/slfresh/fitmitwith-anatomy-atlas
 
 CHANGES MADE BY HALFSET
-  The head is replaced by an animal head of our own. At run time the body is
-  given joints (src/ui/rig.ts) so it can pose and dance, and muscles swell
-  with training. The model file itself is unchanged by these steps.
+  body.glb is the model as we got it. body.bin is made from it by
+  tools/body.mjs and is what the app loads: about 45 % of the triangles are
+  kept, the head is replaced by an animal head of our own, and the body is
+  given joints so it can pose and dance, and muscles that swell with
+  training. body.bin is under the same licence, CC BY-SA 4.0.

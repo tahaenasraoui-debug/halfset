@@ -132,7 +132,24 @@ Round 13, looking at it:
 - [x] 72. A nap is not "last night". 1,234 kcal stays 1,234. A saved meal does not hide missing vitamin data.
 - [x] 73. Deleting everything, or signing out with it, also deletes saved maps, half-typed runs and the map setting.
 - [x] 74. The account page names food and sleep before asking for consent.
-- [ ] 75. (Left as it is) Switching parts off can bring the next animal sooner, because only the parts in use count.
+- [x] 75. Switching parts off brought the next animal sooner. One part alone ends at seal now, two at brown bear.
 - [ ] 76. (Left as it is) Importing the same file again skips workouts already in the log. The import page says so before the first time.
-- [ ] 77. (Left as it is) The offer to keep a changed day is gone if the app closes on the "Saved" page.
+- [x] 77. The offer to keep a changed day waits on the Lift page when the app closes before it is answered.
 - [ ] 78. (Needs the phone) Very large system text on the Food and You pages, GPS loss, the rest buzz.
+
+## Round 15: a cheap, slow phone
+
+Measured on a computer: the app's code without the fast compiler phones lack, with three years of logs, and every screen in Chrome at a sixth of its speed. Not yet confirmed on a real cheap phone.
+
+- [x] 79. (High) The Android app only held 64-bit parts, so many cheap phones could not install it. It holds both kinds now.
+- [x] 80. (High) Opening the app checked every old set again, 1.8 seconds with three years of logs. Checked logs carry a seal and open in under 0.1.
+- [x] 81. (High) The 3D body was put together on the phone, over 5 seconds. It is prepared beforehand now and takes under 0.1.
+- [x] 82. The 3D body asked for 177 drawing orders a picture, 343 with the lungs. Now 5 and 6, with less than half the triangles.
+- [x] 83. The 3D body watches its own speed. On a slow phone it lowers sharpness, then the number of pictures, and at last keeps to still poses.
+- [x] 84. Every letter typed in the exercise search redrew the whole list. The letters come first now and the list follows.
+- [x] 85. Typing a weight redrew every set and hidden tabs with it. Only the set you touch is drawn.
+- [x] 86. Saving a meal wrote all meals ever eaten. Old ones have their own place now and are left alone.
+- [x] 87. The 7,448 foods were read in one go. They are read in small bites, so the screen keeps answering.
+- [x] 88. Opening the exercise list drew everything at once and froze for half a second at a sixth of the speed. It opens first and fills in after, 0.13 to 0.19 seconds.
+- [x] 89. Starting a workout draws the first lift, then the others one by one. The You page shows the numbers before the 3D body.
+- [ ] 90. (Needs the phone) The 3D body, the map and the screenshot reader on a real phone with 2 GB of memory.

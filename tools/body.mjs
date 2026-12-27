@@ -1,0 +1,4 @@
+/* Makes assets/model/body.bin, the prepared body the app loads, from assets/model/body.glb. Run after changing the model, a head or the joints: node tools/body.mjs [share of triangles kept] */
+import { execFileSync } from 'node:child_process'; import { readFileSync, rmSync, writeFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
+const tmp = 'tools/body/.make.mjs'; execFileSync('node_modules/.bin/rolldown', ['tools/body/make.ts', '--format', 'esm', '--platform', 'node', '-o', tmp], { stdio: ['ignore', 'ignore', 'inherit'] });
+try { const { make } = await import(pathToFileURL(tmp).href), b = readFileSync('assets/model/body.glb'), r = await make(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), Number(process.argv[2] ?? 0.45), 0.02); writeFileSync('assets/model/body.bin', r.bytes); console.log(r.note); } finally { rmSync(tmp, { force: true }); }

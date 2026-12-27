@@ -32,16 +32,24 @@ export function changeAims(a: Aims, p: Partial<Aims>, now: number): Aims {
 /** Eating far too little counts as a miss, exactly like eating far too much. Null when nothing was logged or no target is set. */
 export function onTarget(list: Eat[], a: Pick<Aims, 'kcal' | 'protein'>): boolean | null {
   if (!list.length || (!a.kcal && !a.protein)) return null;
-  const { n } = sum(list), k = of(n, 'kcal'); return k >= FLOOR && (!a.kcal || (k >= a.kcal * 0.88 && k <= a.kcal * 1.12)) && (!a.protein || of(n, 'protein') >= a.protein * 0.9);
+  // Only the first two amounts count here, so the other thirty are not read.
+  let k = 0, p = 0; for (const e of list) { const x = e.n.split(',', 2); k += Number(x[0]) || 0; p += Number(x[1]) || 0; }
+  return k >= FLOOR && (!a.kcal || (k >= a.kcal * 0.88 && k <= a.kcal * 1.12)) && (!a.protein || p >= a.protein * 0.9);
 }
 
 /* The built-in list. */
 export interface Entry { id: string; name: string; group: number; n: string; por: string; key: string; /** Shown before the long official name. */ plain?: string }
 export interface Book { groups: string[]; all: Entry[]; by: Map<string, Entry> }
 const plainText = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9%.]+/g, ' ').trim();
+const bookRow = (r: string, plain: Record<string, string>) => { const [id, name, g, n, por] = r.split('|'), p = plain[id]; return { id: `u${id}`, name, group: Number(g), n: n ?? '', por: por ?? '', key: ` ${plainText(p ? `${p} ${name}` : name)}`, ...(p ? { plain: p } : {}) }; };
 export function readBook(text: string, plain: Record<string, string> = {}): Book {
-  const [head, ...rows] = text.split('\n'), all = rows.filter(Boolean).map(r => { const [id, name, g, n, por] = r.split('|'), p = plain[id]; return { id: `u${id}`, name, group: Number(g), n: n ?? '', por: por ?? '', key: ` ${plainText(p ? `${p} ${name}` : name)}`, ...(p ? { plain: p } : {}) }; });
-  return { groups: head.split(';'), all, by: new Map(all.map(e => [e.id, e])) };
+  const [head, ...rows] = text.split('\n'), all = rows.filter(Boolean).map(r => bookRow(r, plain)); return { groups: head.split(';'), all, by: new Map(all.map(e => [e.id, e])) };
+}
+/** The same in small bites, so the screen keeps answering while 7,448 foods are read. */
+export async function readBookGently(text: string, plain: Record<string, string> = {}): Promise<Book> {
+  const [head, ...rows] = text.split('\n'), all: Book['all'] = [], by: Book['by'] = new Map(); let t = Date.now();
+  for (const r of rows) { if (!r) continue; const e = bookRow(r, plain); all.push(e); by.set(e.id, e); if (all.length % 50 === 0 && Date.now() - t > 12) { await new Promise(f => setTimeout(f, 0)); t = Date.now(); } }
+  return { groups: head.split(';'), all, by };
 }
 export const toFood = (e: Entry): Food => ({ id: e.id, name: e.plain ?? e.name, n: e.n, at: 0, por: e.por ? e.por.split(';').map(x => { const i = x.lastIndexOf('~'); return [x.slice(0, i), Number(x.slice(i + 1))] as [string, number]; }).filter(x => x[1] > 0) : [] });
 const SAME: Record<string, string> = { yoghurt: 'yogurt', prawn: 'shrimp', prawns: 'shrimp', aubergine: 'eggplant', courgette: 'zucchini', mince: 'ground', oatmeal: 'oats', porridge: 'oats', chips: 'chips', fries: 'french fried', coriander: 'coriander', rocket: 'arugula', chickpea: 'chickpeas', garbanzo: 'chickpeas', soda: 'carbonated', whey: 'whey', fibre: 'fiber', maize: 'corn', peanutbutter: 'peanut butter', capsicum: 'peppers', swede: 'rutabagas', beetroot: 'beets' };

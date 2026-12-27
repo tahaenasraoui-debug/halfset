@@ -1,8 +1,8 @@
-"""Writes the trailer's music from nothing: 30 seconds at 120 beats a minute. A funk groove with electric piano that turns into hard bass when the phones come in.
+"""Writes the trailer's music from nothing: 34 seconds at 120 beats a minute. A funk groove with electric piano that turns into hard bass when the phones come in.
 Bars start on the odd seconds, so every cut in stage.ts lands on a beat. python3 tools/trailer/music.py out.wav"""
 import sys, wave
 import numpy as np
-R, L = 48000, 30; N = R * L; rng = np.random.default_rng(11); TAU = 2 * np.pi
+R, L = 48000, 34; N = R * L; rng = np.random.default_rng(11); TAU = 2 * np.pi
 bus = {k: np.zeros((N + R * 4, 2)) for k in ('drums', 'bass', 'keys', 'wet')}
 def T(d): return np.arange(int(d * R)) / R
 def hz(n): return 440 * 2 ** ((n - 69) / 12)
@@ -63,10 +63,10 @@ for t0, tune in ((3, [(4, 76, 2), (6, 79, 1), (7, 81, 3), (11, 79, 1), (12, 76, 
     for i, n, d in tune: put('wet', lead(n, d * S16 + 0.08), t0 + sw(i), 0.07, 0.15)
 q = T(1.0); put('wet', band(rng.standard_normal(len(q)), 900, 9000) * (q ** 2.5), 18.0, 0.3)
 for i in range(8): put('drums', SNARE, 18 + i * 0.125, 0.08 + 0.05 * i)
-# 19 to 27: hard bass. Kick on every beat, donk between them.
+# 19 to 31: hard bass. Kick on every beat, donk between them.
 RIFF = [0, 0, 12, 0, 0, 3, 0, 10]
-for b in range(4):
-    root, ns = CH[b]; t0 = 19 + 2 * b; base = root + (12 if root < 34 else 0)
+for b in range(6):
+    root, ns = CH[b % 4]; t0 = 19 + 2 * b; base = root + (12 if root < 34 else 0)
     for i in range(16):
         x = t0 + i * S16
         if i % 4 == 0: put('drums', KICK, x, 0.78)
@@ -76,13 +76,13 @@ for b in range(4):
         if i % 4 in (2, 3): put('bass', donk(base + 12 + RIFF[i // 2] - (0 if i % 4 == 2 else 0), 0.21 if i % 4 == 2 else 0.12), x, 0.5 if i % 4 == 2 else 0.3)
         if i % 4 == 0: put('bass', donk(base, 0.12), x + 0.06, 0.2)
     chord(ns, t0 + 0.25, 0.2, 0.08, 1); chord(ns, t0 + 0.75, 0.2, 0.08, 1); chord(ns, t0 + 1.375, 0.4, 0.08, 1)
-    for i, n, d in ([(0, 81, 1), (2, 81, 1), (3, 79, 1), (6, 76, 2), (10, 79, 1), (12, 81, 2)], [(0, 78, 1), (2, 78, 1), (3, 76, 1), (6, 74, 2), (10, 76, 1), (12, 78, 2)], [(0, 76, 1), (2, 76, 1), (3, 79, 1), (6, 81, 2), (10, 84, 1), (12, 81, 2)], [(0, 80, 1), (2, 80, 1), (3, 83, 1), (6, 86, 2), (10, 83, 1), (12, 80, 1), (14, 83, 1)])[b]: put('wet', lead(n, d * S16 + 0.05), t0 + i * S16, 0.085, -0.1)
-for i in range(4): put('drums', SNARE, 26.5 + i * 0.125, 0.25 + 0.07 * i)
-# 27 to 30: one bar of the groove and a last stab
-funk(0, 27, True); chord([57, 60, 64, 67, 71, 76], 29.0, 1.0, 0.12, 1); put('bass', bass(33, 0.9), 29.0, 0.42); put('drums', KICK, 29.0, 0.7); put('drums', SNARE, 29.0, 0.35)
+    for i, n, d in ([(0, 81, 1), (2, 81, 1), (3, 79, 1), (6, 76, 2), (10, 79, 1), (12, 81, 2)], [(0, 78, 1), (2, 78, 1), (3, 76, 1), (6, 74, 2), (10, 76, 1), (12, 78, 2)], [(0, 76, 1), (2, 76, 1), (3, 79, 1), (6, 81, 2), (10, 84, 1), (12, 81, 2)], [(0, 80, 1), (2, 80, 1), (3, 83, 1), (6, 86, 2), (10, 83, 1), (12, 80, 1), (14, 83, 1)])[b % 4]: put('wet', lead(n, d * S16 + 0.05), t0 + i * S16, 0.085, -0.1)
+for i in range(4): put('drums', SNARE, 30.5 + i * 0.125, 0.25 + 0.07 * i)
+# 31 to 34: one bar of the groove and a last stab
+funk(0, 31, True); chord([57, 60, 64, 67, 71, 76], 33.0, 1.0, 0.12, 1); put('bass', bass(33, 0.9), 33.0, 0.42); put('drums', KICK, 33.0, 0.7); put('drums', SNARE, 33.0, 0.35)
 # The bass and keys duck a little under every kick.
 duck = np.ones(N + R * 4)
-for x in np.arange(3, 29, 0.5): i = int(x * R); q = T(0.2); duck[i:i + len(q)] = np.minimum(duck[i:i + len(q)], 1 - 0.45 * np.exp(-q * 16))
+for x in np.arange(3, 33, 0.5): i = int(x * R); q = T(0.2); duck[i:i + len(q)] = np.minimum(duck[i:i + len(q)], 1 - 0.45 * np.exp(-q * 16))
 trem = 1 + 0.16 * np.sin(TAU * 4 * np.arange(N + R * 4) / R)
 wet = bus['wet'] * duck[:, None] + 0.35 * bus['keys']; echo = np.zeros_like(wet)
 for d, g in ((0.1875, 0.3), (0.375, 0.2), (0.5625, 0.1)): k = int(d * R); echo[k:] += wet[:-k, ::-1] * g

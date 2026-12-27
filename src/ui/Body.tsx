@@ -3,6 +3,7 @@ import { PanResponder, View } from 'react-native';
 import { MUSCLES, type Muscle } from '../data/muscles';
 import { BodyScene } from './bodyScene';
 import { guard } from '../lib/guard';
+import { LEVELS, paceNow } from '../lib/pace';
 import { get } from '../lib/store';
 import { Btn, Chip, T } from './kit';
 import { BodyPair } from './Muscles';
@@ -19,7 +20,7 @@ const NONE: Partial<Record<Muscle, number>> = {};
 /** The 3D man. heat is 0..1 per muscle. Drag to turn, tap a muscle to pick it. */
 export function Body({ heat = NONE, height = 380, onPick, xray }: { heat?: Partial<Record<Muscle, number>>; height?: number; onPick?: (m: Muscle) => void; xray?: boolean }) {
   const t = useTheme(), scene = useRef<BodyScene | null>(null), [state, setState] = useState<'load' | 'ok' | 'fail'>(() => { if (safe.crashed()) return 'fail'; mark(true); return 'load'; });
-  const box = useRef({ w: 1, h: height }), start = useRef(0), pickRef = useRef(onPick);
+  const [pace] = useState(paceNow), box = useRef({ w: 1, h: height }), start = useRef(0), pickRef = useRef(onPick);
   const top = Object.entries(heat) as [Muscle, number][];
   const back = top.reduce((s, [m, v]) => s + (BACK.has(m) ? v : -v), 0) > 0;
   const deep = xray ?? top.some(([m, v]) => v >= 1 && DEEP.has(m));
@@ -45,8 +46,8 @@ export function Body({ heat = NONE, height = 380, onPick, xray }: { heat?: Parti
   return (
     <View>
       <View {...pan.panHandlers} accessible accessibilityRole="image" accessibilityLabel={`3D body. Highlighted: ${top.filter(([, v]) => v > 0).map(([m]) => MUSCLES[m].name).join(', ') || 'nothing'}`} onLayout={e => { box.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }; }} style={{ height, overflow: 'hidden' }}>
-        {state !== 'fail' && <View pointerEvents="none" style={{ flex: 1 }}><Surface onFail={() => setState('fail')} onReady={(r, after, w, h) => {
-          loadParts().then(b => { if (!alive.current) return; const s = new BodyScene(r, b, after, get().tier); scene.current = s; const l = latest.current; s.paint(l.keys, l.t, l.deep); s.turn(l.facing === 'back' ? Math.PI : 0, true); s.size(w, h); setState('ok'); setTimeout(() => mark(false), 1500); }).catch(() => { mark(false); if (alive.current) setState('fail'); });
+        {state !== 'fail' && <View pointerEvents="none" style={{ flex: 1 }}><Surface sharp={LEVELS[pace].sharp} smooth={LEVELS[pace].smooth} onFail={() => setState('fail')} onReady={(r, after, w, h) => {
+          loadParts().then(b => { if (!alive.current) return; const s = new BodyScene(r, b, after, get().tier); scene.current = s; s.gap = LEVELS[pace].gap; const l = latest.current; s.paint(l.keys, l.t, l.deep); s.turn(l.facing === 'back' ? Math.PI : 0, true); s.size(w, h); setState('ok'); setTimeout(() => mark(false), 1500); }).catch(() => { mark(false); if (alive.current) setState('fail'); });
         }} /></View>}
         {state !== 'ok' && <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}><BodyPair heat={heat} height={height - 20} /></View>}
       </View>

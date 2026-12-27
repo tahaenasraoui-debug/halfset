@@ -41,10 +41,12 @@ export function brain(list: Night[], aims: Aims, now: number): Part & { good: nu
   const aim = aims.sleep, last = perDay(list, now, 14), by = new Map<string, { h: number; up: number }>(); for (const n of list) { const k = new Date(n.up).toDateString(), x = by.get(k); if (x) x.h += hours(n); else by.set(k, { h: hours(n), up: n.up }); }
   const good = [...by.values()].filter(x => goodNight(x.h, aimsAt(aims, x.up).sleep)).length; return { built: 1 - 0.982 ** good, now: last.reduce<number>((s, h) => s + (h === null ? 0 : Math.min(1, h / Math.max(1, aim - 0.5)) ** 2), 0) / 14, good };
 }
+const fed = new WeakMap<Eat[], { aims: Aims; day: number; out: Part & { good: number; week: number } }>();
 export function stomach(eats: Eat[], aims: Aims, now: number): Part & { good: number; week: number } {
+  const today = dayKey(now), was = fed.get(eats); if (was && was.aims === aims && was.day === today) return was.out; if (!aims.kcal && !aims.protein && !aims.was?.length) return { built: 0, now: 0, good: 0, week: 0 };
   const by = new Map<number, Eat[]>(); for (const e of eats) { const k = dayKey(e.at), l = by.get(k); if (l) l.push(e); else by.set(k, [e]); }
   const ok = (k: number) => { const l = by.get(k); return !!l && onTarget(l, aimsAt(aims, l[0].at)) === true; }, days = Array.from({ length: 14 }, (_, i) => { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); return dayKey(d.getTime()); });
-  let good = 0; for (const k of by.keys()) if (ok(k)) good++; return { built: 1 - 0.982 ** good, now: Math.min(1, days.filter(ok).length / 10), good, week: days.slice(0, 7).filter(ok).length };
+  let good = 0; for (const k of by.keys()) if (ok(k)) good++; const out = { built: 1 - 0.982 ** good, now: Math.min(1, days.filter(ok).length / 10), good, week: days.slice(0, 7).filter(ok).length }; fed.set(eats, { aims, day: today, out }); return out;
 }
 
 /* Skills. A step is done when one logged set reaches its target, and then so is everything before it. */
@@ -59,11 +61,12 @@ export const BANDS: { at: number; name: string; color: string }[] = [
 export const bandFor = (steps: number) => BANDS.filter(b => steps >= b.at).length - 1;
 export const nextBand = (steps: number) => BANDS.find(b => steps < b.at) ?? null;
 
-/** Everyone starts as a cat. `at` is the average of all parts in use, from 0 to 1. */
+/** Everyone starts as a cat. `at` is the average of all parts in use, from 0 to 1. With fewer than three in use the missing ones count as empty, so one part alone ends at seal and two at brown bear. */
+export const LEAST = 3;
 export const FORMS: { name: string; at: number }[] = [{ name: 'Cat', at: 0 }, { name: 'Dog', at: 0.12 }, { name: 'Seal', at: 0.28 }, { name: 'Black bear', at: 0.46 }, { name: 'Brown bear', at: 0.64 }, { name: 'Polar bear', at: 0.82 }];
 /** Skill steps that count as everything. */
 export const ALL_STEPS = 30;
 export function form(parts: { body: number; steps: number; lungs: number; brain: number; stomach: number }, hide: readonly string[]): { score: number; tier: number; next: number | null } {
-  const l = [parts.body, ...(hide.includes('skills') ? [] : [Math.min(1, parts.steps / ALL_STEPS)]), ...(hide.includes('run') ? [] : [parts.lungs]), ...(hide.includes('food') ? [] : [parts.stomach]), ...(hide.includes('sleep') ? [] : [parts.brain])], score = l.reduce((a, b) => a + b, 0) / l.length, tier = FORMS.filter(f => score >= f.at).length - 1;
+  const l = [parts.body, ...(hide.includes('skills') ? [] : [Math.min(1, parts.steps / ALL_STEPS)]), ...(hide.includes('run') ? [] : [parts.lungs]), ...(hide.includes('food') ? [] : [parts.stomach]), ...(hide.includes('sleep') ? [] : [parts.brain])], score = l.reduce((a, b) => a + b, 0) / Math.max(LEAST, l.length), tier = FORMS.filter(f => score >= f.at).length - 1;
   return { score, tier, next: tier + 1 < FORMS.length ? (score - FORMS[tier].at) / (FORMS[tier + 1].at - FORMS[tier].at) : null };
 }

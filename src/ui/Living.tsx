@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, PanResponder, View } from 'react-native';
 import { MUSCLES, type Muscle } from '../data/muscles';
 import { guard } from '../lib/guard';
+import { keepPace, LEVELS, paceNow, watch } from '../lib/pace';
 import { Btn, T } from './kit';
 import { LivingScene, type Focus, type Life } from './livingScene';
 import { BodyPair } from './Muscles';
@@ -12,7 +13,7 @@ import { useTheme } from './theme';
 const safe = guard('halfset:3d');
 /** The man who is made of your own log. Drag to turn him, tap for his next move. */
 export function Living({ life, muscles, focus, height, label, tier }: { life: Life; muscles: Partial<Record<Muscle, number>>; focus: Focus; height: number; label: string; tier: number }) {
-  const t = useTheme(), scene = useRef<LivingScene | null>(null), [state, setState] = useState<'load' | 'ok' | 'fail'>(() => { if (safe.crashed()) return 'fail'; safe.mark(true); return 'load'; }), [still, setStill] = useState(false), start = useRef(0), alive = useRef(true), latest = useRef({ life, t, focus, still }), [move, setMove] = useState('');
+  const t = useTheme(), scene = useRef<LivingScene | null>(null), [state, setState] = useState<'load' | 'ok' | 'fail'>(() => { if (safe.crashed()) return 'fail'; safe.mark(true); return 'load'; }), [calm, setStill] = useState(false), [pace, setPace] = useState(paceNow), still = calm || !LEVELS[pace].dance, start = useRef(0), alive = useRef(true), latest = useRef({ life, t, focus, still }), [move, setMove] = useState('');
   useLayoutEffect(() => { latest.current = { life, t, focus, still }; });
   useEffect(() => { let on = true; AccessibilityInfo.isReduceMotionEnabled().then(x => { if (on) setStill(x); }).catch(() => {}); const s = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill); return () => { on = false; s.remove(); }; }, []);
   useEffect(() => { if (state === 'load') safe.mark(true); }, [state]);
@@ -28,8 +29,10 @@ export function Living({ life, muscles, focus, height, label, tier }: { life: Li
   /* eslint-enable react-hooks/preserve-manual-memoization */
   return <View>
     <View {...pan.panHandlers} accessible accessibilityRole="image" accessibilityLabel={label} accessibilityActions={[{ name: 'activate', label: 'Next move' }]} onAccessibilityAction={() => scene.current?.next()} style={{ height, overflow: 'hidden' }}>
-      {state !== 'fail' && <View pointerEvents="none" style={{ flex: 1 }}><Surface onFail={() => setState('fail')} onReady={(r, after, w, h) => {
-        loadParts().then(b => { if (!alive.current) return; const s = new LivingScene(r, b, after, tier), l = latest.current; scene.current = s; s.onMove = m => { if (alive.current) setMove(m.name); }; s.size(w, h); s.live(l.life, l.t, l.focus, l.still); setState('ok'); setTimeout(() => safe.mark(false), 1500); }).catch(() => { safe.mark(false); if (alive.current) setState('fail'); });
+      {state !== 'fail' && <View pointerEvents="none" style={{ flex: 1 }}><Surface key={pace} sharp={LEVELS[pace].sharp} smooth={LEVELS[pace].smooth} onFail={() => setState('fail')} onReady={(r, after, w, h) => {
+        loadParts().then(b => { if (!alive.current) return; const s = new LivingScene(r, b, after, tier), l = latest.current; scene.current = s; s.gap = LEVELS[pace].gap;
+          // Too slow for this phone: a lighter surface takes over, and the phone remembers it.
+          s.onPace = watch(pace, next => { if (!alive.current || scene.current !== s) return; keepPace(next); s.free(); scene.current = null; setState('load'); setPace(next); }); s.onMove = m => { if (alive.current) setMove(m.name); }; s.size(w, h); s.live(l.life, l.t, l.focus, l.still); setState('ok'); setTimeout(() => safe.mark(false), 1500); }).catch(() => { safe.mark(false); if (alive.current) setState('fail'); });
       }} /></View>}
       {state !== 'ok' && <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}><BodyPair heat={muscles} height={height - 30} /></View>}
     </View>

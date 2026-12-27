@@ -4,12 +4,13 @@ import { Image, Pressable, useWindowDimensions, View, type ImageSourcePropType }
 import { FACES } from '../../data/muscleArt';
 import { GROUPS } from '../../data/muscles';
 import { useDist } from '../../lib/dist';
-import { BANDS, bandFor, brain, form, FORMS, lungs, muscleGrowth, nextBand, RUN_WEEK, stepsDone, stomach } from '../../lib/growth';
+import { BANDS, bandFor, brain, form, FORMS, LEAST, lungs, muscleGrowth, nextBand, RUN_WEEK, stepsDone, stomach } from '../../lib/growth';
 import { DAY_MS, doneSets } from '../../lib/log';
 import { hm, perDay } from '../../lib/sleep';
-import { set, useStore, type Area } from '../../lib/store';
+import { set, useStoreWhen, type Area } from '../../lib/store';
 import { fmt, volumeOf } from '../../lib/volume';
 import { Btn, Card, Icon, IconBtn, Line, Screen, T, type IconName } from '../../ui/kit';
+import { Later } from '../../ui/Later';
 import { Living, lifeKeys } from '../../ui/Living';
 import type { Focus } from '../../ui/livingScene';
 import { Links } from '../../ui/Links';
@@ -22,7 +23,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const fuel = (of: 'food' | 'sleep') => router.push({ pathname: '/fuel', params: { of, n: Date.now() } });
 /** The person's stats, as a person. */
 export default function Me() {
-  const { sessions, lib, runs, sleeps, eats, aims, trees, hide, wear, tier } = useStore('sessions', 'lib', 'runs', 'sleeps', 'eats', 'aims', 'trees', 'hide', 'wear', 'tier'), t = useTheme(), focused = useIsFocused(), now = useNow(600000), { height } = useWindowDimensions(), { u, out } = useDist(), [focus, setFocus] = useState<Focus>('all');
+  const focused = useIsFocused(), { sessions, lib, runs, sleeps, eats, aims, trees, hide, wear, tier } = useStoreWhen(focused, 'sessions', 'lib', 'runs', 'sleeps', 'eats', 'aims', 'trees', 'hide', 'wear', 'tier'), t = useTheme(), now = useNow(600000), { height } = useWindowDimensions(), { u, out } = useDist(), [focus, setFocus] = useState<Focus>('all');
   const m = muscleGrowth(sessions, lib, now), l = lungs(runs, now), b = brain(sleeps, aims, now), s = stomach(eats, aims, now);
   const n = stepsDone(sessions, trees), band = bandFor(n), next = nextBand(n), worn = Math.min(band, wear ?? band), week = volumeOf(doneSets(sessions, now - 7 * DAY_MS), lib), sets = Object.values(doneSets(sessions, now - 7 * DAY_MS)).reduce((x, y) => x + y, 0);
   const f = form({ body: m.body.built, steps: n, lungs: l.built, brain: b.built, stomach: s.built }, hide), [first] = useState(tier);
@@ -40,13 +41,13 @@ export default function Me() {
   ];
   const shown = parts.filter(p => !p.area || see(p.area)), sel = shown.find(p => p.id === focus) ?? null, tall = Math.round(Math.min(460, Math.max(280, height * 0.5)));
   return <Screen title="You" top={sel?.id ?? 'all'} right={<IconBtn name="settings-outline" label="Settings" onPress={() => router.push('/settings')} />}>
-    {focused ? <Living key={tier} tier={tier} life={life} muscles={m.muscles} focus={sel?.id ?? 'all'} height={tall} label={`Your body. ${shown.map(p => `${p.name}: ${p.big} ${p.line}`).join('. ')}`} /> : <View style={{ height: tall }} />}
+    {focused ? <Later hold={<View style={{ height: tall }} />}><Living key={tier} tier={tier} life={life} muscles={m.muscles} focus={sel?.id ?? 'all'} height={tall} label={`Your body. ${shown.map(p => `${p.name}: ${p.big} ${p.line}`).join('. ')}`} /></Later> : <View style={{ height: tall }} />}
     {!sel && <Card style={{ gap: 12 }}>
       <View accessible accessibilityLabel={`${FORMS[tier].name}. ${goal ? `${Math.round(part * 100)}% of the way to ${goal.name.toLowerCase()}` : 'The last form'}`} style={{ gap: 12 }}>
         <View><T k="h2">{tier > first ? `He turned into a ${FORMS[tier].name.toLowerCase()}!` : FORMS[tier].name}</T><T k="mute">{goal ? `${Math.round(part * 100)}% of the way to ${goal.name.toLowerCase()}` : 'Nothing above a polar bear.'}</T></View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>{FORMS.map((x, i) => <View key={x.name} style={{ alignItems: 'center', width: '16%' }}><Image source={FACES[i] as ImageSourcePropType} tintColor={i > tier ? t.line : undefined} style={{ width: 46, height: 46 }} /><View style={{ height: 4, borderRadius: 2, width: '80%', backgroundColor: t.line, overflow: 'hidden' }}><View style={{ height: 4, width: `${i < tier || !goal ? 100 : i === tier ? part * 100 : 0}%`, backgroundColor: t.hot }} /></View></View>)}</View>
       </View>
-      <T k="mute">All parts below count the same. He never turns back.</T>
+      <T k="mute">{shown.length < LEAST ? `All parts below count the same. A ${shown.length > 1 ? 'polar bear' : 'bear'} takes ${shown.length > 1 ? 'three' : 'two'}, and you can switch more on in Settings.` : 'All parts below count the same.'} He never turns back.</T>
     </Card>}
     {sel && <Card style={{ gap: 10 }}><View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><T k="h2">{sel.name}</T><T k="num" c={t.hot}>{sel.big}</T><T k="mute">{sel.line}</T></View><IconBtn name="close" label="Show the whole body" onPress={() => setFocus('all')} /></View><T>{sel.how}</T>{sel.id === 'band' && band > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{BANDS.slice(0, band + 1).map((x, k) => <Pressable key={x.name} accessibilityRole="radio" aria-checked={k === worn} accessibilityLabel={`Wear ${x.name.toLowerCase()}`} onPress={() => set({ wear: k === band ? null : k })} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: x.color, borderWidth: k === worn ? 4 : 1, borderColor: k === worn ? t.hot : t.edge }} /></Pressable>)}</View>}<Btn kind="line" label={sel.act} onPress={sel.go} /></Card>}
     <Card style={{ paddingVertical: 4 }}>{shown.filter(p => p !== sel).map((p, i) => <View key={p.id}>{i > 0 && <Line />}<Pressable accessibilityRole="button" accessibilityLabel={`${p.name}: ${p.big} ${p.line}`} onPress={() => setFocus(p.id)} style={{ minHeight: 60, paddingVertical: 8, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }}><Icon name={p.icon} color={t.ink} /><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120 }}><T k="med">{p.name}</T><T k="mute" lines={2}>{p.line}</T></View><T k="num">{p.big}</T></Pressable></View>)}</Card>

@@ -3,7 +3,7 @@ import { isWork, advise, bestSet, carryOver, lastFor, makeRows, tooHeavy, type L
 import { advance, buildPlan, edited, isRest, LIMITS, MARGIN, nextTraining, weeklySets, worst, type Plan, type PlanDay, type PlanItem } from './plan';
 import type { Split } from '../data/splits';
 import { DAY_MS } from './log';
-import { fromUnit, get, set, toUnit, uid } from './store';
+import { fromUnit, get, set, toUnit, uid, type Offer } from './store';
 
 export function build(item: PlanItem, light = false): LoggedEx {
   const d = get(), e = getEx(item.ex, d.lib), kind = e?.kind ?? 'load', last = lastFor(d.sessions, item.ex, item.lo, item.hi, kind);
@@ -127,10 +127,15 @@ export function dayChange(from: Session, plan: Plan | null, name: (ex: string) =
   const items: PlanItem[] = a.items.flatMap((l, i) => { const n = now.get(ak[i])!; return n > 0 ? [{ ex: l.ex, lo: l.lo, hi: l.hi, sets: Math.min(LIMITS.sets, n), ...(l.link ? { link: true } : {}) }] : []; });
   return items.length && items.length <= LIMITS.items ? { day: a.day!, name: d.name, lines, items } : null;
 }
-export const keepChange = (c: DayChange) => set(s => (s.plan?.days[c.day]?.name === c.name ? { plan: edited(s.plan, { ...s.plan, days: s.plan.days.map((d, i) => (i === c.day ? { ...d, items: c.items } : d)) }) } : {}));
+/** A planned day as one line of text, to see whether it was edited since. */
+const textOf = (xs: PlanItem[]) => xs.map(x => `${x.ex} ${x.sets} ${x.lo} ${x.hi}${x.link ? ' +' : ''}`).join('|');
+/** The offer nobody answered yet, as long as the day in the plan is still the one it was made for. */
+export const openOffer = ({ offer: o, plan }: { offer: Offer | null; plan: Plan | null }): DayChange | null => { const d = o && plan?.splitId === o.split ? plan.days[o.day] : null; return d && d.name === o!.name && textOf(d.items) === o!.was ? o : null; };
+export const dropOffer = () => { if (get().offer) set({ offer: null }); };
+export const keepChange = (c: DayChange) => set(s => (s.plan?.days[c.day]?.name === c.name ? { offer: null, plan: edited(s.plan, { ...s.plan, days: s.plan.days.map((d, i) => (i === c.day ? { ...d, items: c.items } : d)) }) } : {}));
 /** Keeps only what was done, then moves the rotation on. */
-export function finish(): Session | null {
-  const { active: a, plan, sessions } = get();
+export function finish(change: DayChange | null = null): Session | null {
+  const { active: a, plan, sessions, offer } = get();
   if (!a) return null;
   const items = a.items.map(({ part: _, ...l }) => ({ ...l, sets: l.sets.filter(s => s.done && (s.r ?? 0) > 0).map(({ add: _a, from: _f, ...r }) => r) })).filter(l => l.sets.length);
   if (!items.length) { set({ active: null, lastSet: null }); return null; }
@@ -138,7 +143,9 @@ export function finish(): Session | null {
   const work = items.some(l => l.sets.some(isWork));
   // Left open for hours: it ended with the last set.
   const last = get().lastSet, now = Date.now(), s: Session = { ...a, items, end: last && last > a.start && now - last > 3600000 ? last : now };
-  const ok = set({ active: null, lastSet: null, sessions: [...sessions, s], ...(a.light && work ? { light: Math.max(0, get().light - 1) } : {}), ...(plan && work && dayOf(a, plan) !== null ? { plan: advance(plan, a.day!, sessions.some(x => x.day === a.day && x.split === a.split && x.start > a.start - plan.days.length * DAY_MS)) } : {}) });
+  // Written with the workout, so the offer is still there when the app closes on the next page.
+  const made = change && plan ? { ...change, split: plan.splitId, was: textOf(plan.days[change.day].items) } : offer?.day === a.day ? null : offer;
+  const ok = set({ active: null, lastSet: null, offer: made, sessions: [...sessions, s], ...(a.light && work ? { light: Math.max(0, get().light - 1) } : {}), ...(plan && work && dayOf(a, plan) !== null ? { plan: advance(plan, a.day!, sessions.some(x => x.day === a.day && x.split === a.split && x.start > a.start - plan.days.length * DAY_MS)) } : {}) });
   return ok || !get().active ? s : null;
 }
 /** One set of skill work, outside a workout. Everything from one day shares a workout in the log. During a workout it goes there. */

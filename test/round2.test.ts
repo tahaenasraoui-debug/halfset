@@ -9,7 +9,7 @@ import { readDate, readHistory, toSessions } from '../src/lib/history';
 import { nameOf, parseProgram, planText, repeats } from '../src/lib/importer';
 import { advise, trend, cleanNum, tidyNum, plates, ramp, records, working } from '../src/lib/log';
 import { advance, starterPlan } from '../src/lib/plan';
-import { dayChange, deleteCustom, editDays, planFor, replacePlan, swapEverywhere, edit, editEx, finish, shift, startSession, swapLift, without } from '../src/lib/session';
+import { dayChange, deleteCustom, editDays, planFor, replacePlan, swapEverywhere, edit, editEx, dropOffer, finish, keepChange, openOffer, shift, startSession, swapLift, without } from '../src/lib/session';
 import { adopt, get, restore, safeData, safeSplit, set, toCsv, wipe } from '../src/lib/store';
 import { apply, merge, readDoc, toDoc, type Doc } from '../src/lib/sync';
 import { getEx } from '../src/lib/volume';
@@ -69,6 +69,15 @@ describe('what the personas broke', () => {
   it('a new superset or order alone is offered for next time, and a removal plus an addition is not called a swap', () => {
     set({ plan: starterPlan('gym', 'fb3'), active: null }); startSession(0); edit(s => ({ ...s, items: s.items.map((x, i) => (i ? x : { ...x, link: true })) })); expect(dayChange(get().active!, get().plan, x => x)!.lines).toEqual(['Supersets as you did them']);
     edit(s => ({ ...s, items: [...s.items.slice(1).map(x => ({ ...x, link: undefined })), L('hip-thrust')] })); const l = dayChange(get().active!, get().plan, x => x)!.lines.join('; '); expect(l).toContain('removed'); expect(l).not.toContain('swapped'); set({ active: null });
+  });
+  it('a changed day is still offered after the app closed, until it is answered or the day is edited', () => {
+    const go = () => { set({ plan: starterPlan('gym', 'fb3'), active: null, offer: null, sessions: [] }); startSession(0); edit(s => ({ ...s, items: [...s.items, L('hip-thrust')].map(l => ({ ...l, sets: l.sets.map(r => ({ ...r, w: 50, r: 8, done: true })) })) })); const c = dayChange(get().active!, get().plan, x => x)!; expect(finish(c)).not.toBeNull(); return c; };
+    const c = go(), back = safeData(JSON.parse(JSON.stringify({ ...get() }))); expect(openOffer(back)!.lines).toEqual(c.lines); expect(openOffer(back)!.items).toEqual(c.items);
+    keepChange(openOffer(get())!); expect(get().offer).toBeNull(); expect(get().plan!.days[0].items.at(-1)!.ex).toBe('hip-thrust');
+    go(); dropOffer(); expect(openOffer(get())).toBeNull();
+    go(); editDays((d, i) => (i ? d : { ...d, items: d.items.slice(1) })); expect(openOffer(get())).toBeNull();
+    go(); set({ plan: starterPlan('gym', 'ul4') }); expect(openOffer(get())).toBeNull();
+    expect(safeData({ v: 1, offer: { split: 'fb3', day: -1, was: '', lines: [], items: [] } }).offer).toBeNull(); expect(toDoc(get())).not.toHaveProperty('offer'); set({ plan: null, offer: null, sessions: [] });
   });
   it('doing a later day first keeps the waiting day next, and is not repeated', () => {
     let p = starterPlan('gym', 'ul4'); const days = p.days.flatMap((d, i) => (d.type === '-' ? [] : [i])); p = { ...p, next: days[1] };

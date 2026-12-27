@@ -35,7 +35,8 @@ How it is protected: Argon2id password hashes, sign-in keys stored only as hashe
 ## Pictures, foods and trailers
 
 - `python3 -I tools/foods.py <USDA SR Legacy CSV folder>` makes the offline food list.
-- `node tools/muscle-art.mjs` draws the small body pictures and the six animals after a change in `src/ui/headShape.ts`.
+- `node tools/muscle-art.mjs` draws the small body pictures and the six animals after a change in `tools/body/headShape.ts`.
+- `node tools/body.mjs` makes `assets/model/body.bin`, the light body the app loads, from `body.glb`. Run it after changing the model, a head or the joints.
 - `node tools/site-shots.mjs <web export> <out> [folder for the turning body]` takes the website pictures from the real app.
 - `python3 tools/trailer/music.py music.wav`, then `node tools/trailer.mjs <site-shots folder> music.wav` makes both trailers. Add `--look` for a quick preview.
 - `node tools/readme-art.mjs` makes the pictures in the README.
@@ -59,6 +60,7 @@ Trailers are in `trailer/`. When you post one, add: 3D body from Z-Anatomy and B
 
 - `EXPO_PUBLIC_API_URL=http://localhost:8787 npx expo export -p web --output-dir /tmp/web2 && node test/e2e2.mjs /tmp/web2 /tmp/shots2`: split creator, logging extras, history import and an account on two phones
 - `node site/serve.mjs 8090`, then `node test/site.mjs http://localhost:8090 /tmp/site-shots`: every page of the website at four sizes, and the web app under `/app`
+- `node test/e2e8.mjs /tmp/web /tmp/shots8`: a changed day is still offered after a restart
 - `node test/e2e3.mjs /tmp/web2 /tmp/shots3`: everything the test personas broke once
 
 ## Where things are
@@ -81,4 +83,4 @@ Trailers are in `trailer/`. When you post one, add: 3D body from Z-Anatomy and B
 
 ## 3D model
 
-`assets/model/body.glb` is CC BY-SA 4.0. Keep `assets/model/ATTRIBUTION.txt` and the credits in Settings. If you change the file, share the changed file under the same licence.
+`assets/model/body.glb`, and `body.bin` made from it, are CC BY-SA 4.0. Keep `assets/model/ATTRIBUTION.txt` and the credits in Settings. If you change the file, share the changed file under the same licence.
