@@ -15,6 +15,7 @@ else for (const [n, [w, h]] of Object.entries(SIZE)) {
     for (let i = Math.round((k * total) / PARTS); i < Math.round(((k + 1) * total) / PARTS); i++) { await p.evaluate(`draw(${i / FPS})`); const pic = await p.screenshot({ type: 'jpeg', quality: 96 }); if (!ff.stdin.write(pic)) await new Promise(r => ff.stdin.once('drain', r)); }
     ff.stdin.end(); await end; await p.close(); return out;
   }));
-  execFileSync('ffmpeg', ['-v', 'error', '-y', ...names.flatMap(x => ['-i', x]), '-i', music, '-filter_complex', `${names.map((_, i) => `[${i}:v]`).join('')}concat=n=${names.length}[v]`, '-map', '[v]', '-map', `${names.length}:a`, '-c:v', 'libx264', '-crf', '19', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-t', String(LEN), '-movflags', '+faststart', join(work, `halfset-${n}.mp4`)]); console.log(n, 'done');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', ...names.flatMap(x => ['-i', x]), '-i', music, '-filter_complex', `${names.map((_, i) => `[${i}:v]`).join('')}concat=n=${names.length}[v]`, '-map', '[v]', '-map', `${names.length}:a`, '-c:v', 'libx264', '-crf', '19', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-t', String(LEN), '-movflags', '+faststart', join(work, `halfset-${n}.mp4`)]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', '3.4', '-i', join(work, `halfset-${n}.mp4`), '-frames:v', '1', '-quality', '86', join(work, `poster-${n[0]}.webp`)]); console.log(n, 'done'); // its cover on the website
 }
 await b.close(); srv.close();

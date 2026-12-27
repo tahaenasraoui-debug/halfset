@@ -58,9 +58,17 @@ How it is protected: Argon2id password hashes, sign-in keys stored only as hashe
 `site/` holds the homepage, the company pages and the browser version of the app at `/app`. No framework and no trackers. The numbers on it are asked from the app's own planner at build time.
 
 1. Fill in `site/company.json`: domain, company or your name, address, country, support email. `tipUrl` is the link behind "Leave a tip", `iosUrl` and `androidUrl` appear once the apps are in the stores. Set `accounts` to false if you publish without the server.
-2. `node site/build.mjs --release` writes `site/dist` and refuses while anything needed is blank. Needs Python with Pillow and fontTools, and ffmpeg.
+2. `node site/build.mjs --release` writes `site/dist` and refuses while anything needed is blank. Needs Python with Pillow, fontTools and Brotli. `--no-app` leaves the app out and is done in seconds, `--out=folder` writes somewhere else.
 3. `node site/serve.mjs` shows it on this computer with the real security headers.
 4. `docker compose up -d` in `server/` serves the site, the app and the accounts from one domain.
+
+**On GitHub Pages.** Every push to `main` runs `.github/workflows/static.yml`, which builds with `--github=owner/repository` and publishes the result. That version lives in a folder of a shared address, has no accounts, and leaves out every page with a blank from `site/company.json`: company name, address, country, email. Questions go to the repository's issues instead. To look at it here first: `node site/build.mjs --github=owner/halfset --out=site/dist-hub`, then `node site/serve.mjs 8091 --dir=site/dist-hub --github=/halfset`.
+
+**The film.** The homepage is a walk through a gym. What you scroll through is a film in single pictures, one set for wide screens and one for upright ones, in `site/film`. `site/static/film.js` loads the part you are close to, and shows still pictures to anyone who asked for less motion or less data. To film it again (needs a graphics card, NumPy, SciPy and `avifenc`):
+
+- `node tools/gym.mjs look <folder> 0 72 128` draws single pictures to look at. Add `--tall` for the upright film and `--half` for quick ones.
+- `node tools/gym.mjs film .film/wide`, then `python3 tools/gym/pack.py .film/wide site/film/wide`. The same with `.film/tall`, `--tall` and `site/film/tall`. Each takes 10 to 20 minutes. If the pictures are there already, only the points for the thin lines are measured again.
+- `tools/gym/room.ts` is the gym, `skin.py` grows the animals around the app's own body, `lifts.ts` has their movements, `film.ts` the camera.
 
 The build also runs `tools/offline.mjs`, which writes the list of app files into `sw.js`. With it the browser version keeps itself on the device: the code after the first visit, pictures and foods after the second. The map library and the screenshot reader are large, so they are kept once they have been used.
 
@@ -95,8 +103,8 @@ And the ones that need more:
 
 - `EXPO_PUBLIC_API_URL=http://localhost:8787 npx expo export -p web --output-dir /tmp/web2 && node test/e2e2.mjs /tmp/web2 /tmp/shots2`: split creator, logging extras, history import and an account on two phones
 - `node test/monkey.mjs /tmp/web <seed> <seconds> [width]`: taps and types at random until something breaks. The same seed taps the same way again
-- `node site/build.mjs && node test/offline.mjs`: the browser version without a connection
-- `node site/serve.mjs 8090`, then `node test/site.mjs http://localhost:8090 /tmp/site-shots`: every page of the website at four sizes, and the web app under `/app`
+- `node site/build.mjs && node test/offline.mjs`: the browser version without a connection. With `--github` it tests `site/dist-hub` the way GitHub serves it
+- `node site/serve.mjs 8090`, then `node test/site.mjs http://localhost:8090 /tmp/site-shots`: every page of the website at four sizes, the walk through the gym, less motion, no scripts, and the web app under `/app`. It also takes `http://localhost:8091/halfset` or the live address
 
 ## Where things are
 

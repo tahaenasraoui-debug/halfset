@@ -1,7 +1,8 @@
 """Turns the app's real screenshots, icon and trailers into the files the website needs. Usage: python3 site/assets.py <out>"""
-import pathlib, subprocess, sys
+import pathlib, sys, tempfile
 from fontTools.ttLib import TTFont
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
+import wide
 root = pathlib.Path(__file__).resolve().parent.parent; m = root / 'site/media'; out = pathlib.Path(sys.argv[1])
 for d in ('img', 'fonts', 'video'): (out / d).mkdir(parents=True, exist_ok=True)
 for name, src in dict(switch='a2', volume='c0', workout='b1', kelso='d-kelso-shrug', runs='e1', live='live', make='make', week='week', you='you', lungs='lungs', band='bandana', skills='skills', food='food', sleep='sleep').items() | {('import', 'f2')}:
@@ -13,10 +14,15 @@ for i in range(6): forms.paste(Image.open(root / f'assets/muscles/face-{i}.png')
 forms.save(out / 'img/forms.webp', quality=90)
 icon = Image.open(root / 'assets/icon.png').convert('RGB')
 for n in (64, 180, 1024): icon.resize((n, n), Image.LANCZOS).save(out / f'img/icon-{n}.png', optimize=True)
-for name, src in {'condensed-700': 'barlow-condensed/700Bold/BarlowCondensed_700Bold', 'barlow-400': 'barlow/400Regular/Barlow_400Regular', 'barlow-600': 'barlow/600SemiBold/Barlow_600SemiBold'}.items():
+wide.main(root / 'node_modules/@expo-google-fonts/barlow/900Black/Barlow_900Black.ttf', out / 'fonts/halfset-wide.woff2')
+for name, src in {'barlow-400': 'barlow/400Regular/Barlow_400Regular', 'barlow-600': 'barlow/600SemiBold/Barlow_600SemiBold'}.items():
     f = TTFont(root / f'node_modules/@expo-google-fonts/{src}.ttf'); f.flavor = 'woff2'; f.save(out / f'fonts/{name}.woff2')
 (out / 'video/spin.mp4').write_bytes((m / 'spin.mp4').read_bytes())
 for k in ('horizontal', 'vertical'):
-    src = root / f'trailer/halfset-{k}.mp4'; (out / f'video/halfset-{k}.mp4').write_bytes(src.read_bytes())
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '3.4', '-i', src, '-frames:v', '1', '-quality', '86', out / f'img/poster-{k[0]}.webp'], check=True)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '29', '-i', root / 'trailer/halfset-horizontal.mp4', '-frames:v', '1', '-vf', 'crop=1920:1008,scale=1200:630', '-q:v', '3', out / 'img/share.jpg'], check=True)
+    for src, to in ((f'halfset-{k}.mp4', f'video/halfset-{k}.mp4'), (f'poster-{k[0]}.webp', f'img/poster-{k[0]}.webp')): (out / to).write_bytes((root / 'trailer' / src).read_bytes())
+# The picture under a shared link: the gym, with the name across its floor.
+black = root / 'node_modules/@expo-google-fonts/barlow/900Black/Barlow_900Black.ttf'
+with tempfile.TemporaryDirectory() as t:
+    wide.main(black, pathlib.Path(t) / 'wide.ttf'); face = ImageFont.truetype(str(pathlib.Path(t) / 'wide.ttf'), 196); gym = Image.open(root / 'site/film/wide/open.webp').convert('RGB').resize((1200, 675), Image.LANCZOS); card = Image.new('RGB', (1200, 630), '#0f1314'); card.paste(gym, (0, -78))
+    shade = Image.new('L', (1, 630)); shade.putdata([round(255 * min(1, max(0, (y - 330) / 230))) for y in range(630)]); card.paste(Image.new('RGB', card.size, '#0f1314'), (0, 0), shade.resize(card.size))
+    pen = ImageDraw.Draw(card); a, b, c, d = pen.textbbox((0, 0), 'HALFSET', font=face); pen.text((600 - (a + c) / 2, 596 - d), 'HALFSET', font=face, fill='white'); card.save(out / 'img/share.jpg', quality=88, optimize=True)

@@ -16,8 +16,9 @@ export const MUSCLES: Record<Muscle, { name: string; keys: string[] }> = {
   serratus: { name: 'Serratus', keys: ['serratus_anterior'] },
   lats: { name: 'Lats', keys: ['latissimus_dorsi', 'teres_major'] },
   upback: { name: 'Upper back', keys: ['trapezius_middle', 'rhomboid_major', 'rhomboid_minor'] },
-  lowtrap: { name: 'Lower traps', keys: ['trapezius_lower'] },
-  uptrap: { name: 'Upper traps', keys: ['trapezius_upper', 'levator_scapulae'] },
+  // The model has these two names the wrong way round: its trapezius_lower runs from the neck to the collarbone.
+  lowtrap: { name: 'Lower traps', keys: ['trapezius_upper'] },
+  uptrap: { name: 'Upper traps', keys: ['trapezius_lower', 'levator_scapulae'] },
   erectors: { name: 'Spinal erectors', keys: ['iliocostalis_lumborum', 'iliocostalis_thoracis', 'longissimus_thoracis', 'spinalis_thoracis', 'multifidus_lumborum', 'quadratus_lumborum'] },
   biceps: { name: 'Biceps', keys: ['biceps_brachii_long', 'biceps_brachii_short'] },
   brachialis: { name: 'Brachialis', keys: ['brachialis'] },

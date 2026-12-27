@@ -45,7 +45,7 @@ server/.data/
 server/.env
 
 # website
-site/dist/
+site/dist*/
 site/.app/
 
 # secrets
@@ -58,3 +58,9 @@ modules/*/android/build/
 
 # trailer in the making
 trailer/work/
+
+# pictures of the website film while they are drawn
+/.film/
+
+# python
+__pycache__/

@@ -1,10 +1,10 @@
 // Keeps the browser version on the device, so it opens without a connection. tools/offline.mjs fills in the list after a build.
-// Every file goes in under the hash of what it holds, so an old copy is never mistaken for a new one.
+// Every file goes in under the hash of what it holds, so an old copy is never mistaken for a new one. For the same reason the server is always asked (no-cache): some hosts let the browser reuse a file for minutes after it changed.
 const FILES = {};
 const STORE = 'halfset', BASE = new URL('./', location).pathname, PAGE = new URL('./index.html', location).href;
 const keyOf = path => (Object.hasOwn(FILES, path) ? `${location.origin}${BASE}${path}?${FILES[path]}` : null), pathOf = url => (url.origin === location.origin && url.pathname.startsWith(BASE) ? decodeURIComponent(url.pathname.slice(BASE.length)) : null);
 
-async function take(c, path) { const k = keyOf(path); if (!k || (await c.match(k))) return; const r = await fetch(BASE + path); if (r.status !== 200) throw new Error(path); await c.put(k, r); }
+async function take(c, path) { const k = keyOf(path); if (!k || (await c.match(k))) return; const r = await fetch(BASE + path, { cache: 'no-cache' }); if (r.status !== 200) throw new Error(path); await c.put(k, r); }
 // The page is kept together with the code it asks for. If one of them is missing nothing changes, and the next visit tries again.
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(STORE), r = await fetch(PAGE, { cache: 'no-cache' }), html = await r.clone().text(), code = [...html.matchAll(/<script src="([^"]+)"/g)].map(m => pathOf(new URL(m[1], PAGE)));
@@ -25,9 +25,9 @@ self.addEventListener('fetch', e => {
   const q = e.request, path = pathOf(new URL(q.url)); if (q.method !== 'GET' || path === null || q.headers.has('range')) return;
   if (q.mode === 'navigate') return e.respondWith((async () => {
     // Fresh when there is a connection, kept when there is none or it takes too long.
-    const had = await caches.match(`${PAGE}?${FILES['index.html']}`), net = fetch(q); if (!had) return net;
-    return Promise.race([net, new Promise((_, no) => { setTimeout(no, 3000); })]).then(r => (r.status < 500 ? r : had), () => had);
+    const had = await caches.match(`${PAGE}?${FILES['index.html']}`), net = fetch(q.url, { cache: 'no-cache', redirect: 'manual' }); if (!had) return net;
+    return Promise.race([net, new Promise((_, no) => { setTimeout(no, 3000); })]).then(r => (r.ok || r.type === 'opaqueredirect' ? r : had), () => had);
   })());
   const k = keyOf(path); if (!k) return;
-  e.respondWith((async () => { const c = await caches.open(STORE), had = await c.match(k); if (had) return had; const r = await fetch(q); if (r.status === 200) e.waitUntil(c.put(k, r.clone())); return r; })());
+  e.respondWith((async () => { const c = await caches.open(STORE), had = await c.match(k); if (had) return had; const r = await fetch(q, { cache: 'no-cache' }); if (r.status === 200) e.waitUntil(c.put(k, r.clone())); return r; })());
 });

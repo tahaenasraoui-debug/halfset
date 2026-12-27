@@ -1,8 +1,15 @@
-const $ = s => document.querySelector(s), num = n => String(Math.round(n * 100) / 100);
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches, spin = $('#spin');
-if (spin && still) { spin.removeAttribute('autoplay'); spin.pause(); }
+const $ = s => document.querySelector(s), num = n => String(Math.round(n * 100) / 100), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The bar at the top belongs to the film and leaves with it.
+new IntersectionObserver(([e]) => document.body.classList.toggle('past', !e.isIntersecting), { rootMargin: '-62% 0px 0px 0px' }).observe($('.walk'));
+// Count the helpers, or only the muscles that do the main work.
+const helpers = $('#helpers'), told = $('#told'), bars = [...document.querySelectorAll('.bars li')];
+helpers.addEventListener('change', () => { const on = helpers.checked; $('.tally').classList.toggle('less', !on); bars.forEach(li => { li.lastElementChild.textContent = on ? li.dataset.all : li.dataset.full; }); told.textContent = on ? told.dataset.on : told.dataset.off; });
+// The row of screens. Its film plays while you can see it.
+const strip = $('.strip'), prev = $('.prev'), next = $('.next'), spin = $('#spin'), ends = () => { prev.disabled = strip.scrollLeft < 8; next.disabled = strip.scrollLeft > strip.scrollWidth - strip.clientWidth - 8; };
+for (const [b, d] of [[prev, -1], [next, 1]]) b.addEventListener('click', () => strip.scrollBy({ left: d * Math.max(300, strip.clientWidth * 0.62), behavior: still ? 'instant' : 'smooth' })); strip.addEventListener('scroll', ends, { passive: true }); addEventListener('resize', ends); ends();
+if (still) spin.removeAttribute('autoplay'); else new IntersectionObserver(([e]) => { if (e.isIntersecting) spin.play().catch(() => {}); else spin.pause(); }, { threshold: 0.2 }).observe(spin);
 const box = $('#switcher');
-if (box) fetch('/data.json').then(r => r.json()).then(d => {
+fetch(new URL('data.json', import.meta.url)).then(r => r.json()).then(d => {
   const by = Object.fromEntries(d.splits.map(s => [s.id, s])), from = by.fb3.sets, sel = $('#all');
   const show = s => {
     let moved = 0;

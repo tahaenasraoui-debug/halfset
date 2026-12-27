@@ -5,6 +5,8 @@
 **One log for lifting, calisthenics, running, food and sleep.**<br>
 Free. No ads. No account. Works offline. On Android and in your browser.
 
+[**Website**](https://tahaenasraoui-debug.github.io/halfset/) · [**Open it in your browser**](https://tahaenasraoui-debug.github.io/halfset/app/)
+
 [What it does](#what-it-does) · [The animals](#from-cat-to-polar-bear) · [Trailer](#trailer) · [Run it](#run-it) · [Credits](#credits)
 
 </div>
@@ -66,7 +68,7 @@ Parts you switch off don't count against you. One huge session won't grow a musc
 
 **Backups.** The phone app copies your log about once a day and keeps the last five copies. On Android it can also put them in a folder you pick.
 
-**In the browser.** It opens without a connection after your first visit, and you can put it on your home screen.
+**In the browser.** [Open it here.](https://tahaenasraoui-debug.github.io/halfset/app/) It opens without a connection after your first visit, and you can put it on your home screen.
 
 ## Trailer
 
@@ -101,7 +103,7 @@ That is enough to try it in a browser. The phone builds, the optional sync serve
 | `src/app`, `src/ui` | Screens and the 3D body. `rig.ts` has his joints, `moves.ts` his dances |
 | `server` | Optional accounts and encrypted sync: one process, one SQLite file, no packages |
 | `site` | The website, without a framework or trackers |
-| `tools` | Makes the food list, body pictures, screenshots, trailers and this page's art |
+| `tools` | Makes the food list, body pictures, screenshots, trailers, the website's film and this page's art |
 
 Expo, React Native, TypeScript and three.js.
 
