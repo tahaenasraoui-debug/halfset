@@ -21,6 +21,8 @@ Needs Java 21, the Android SDK with `ANDROID_HOME` set, and about 7 GB of free m
 3. `cd android && NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a`. Both kinds of phone have to be named, because many cheap ones are still 32-bit.
 4. `npm run check:apk -- android/app/build/outputs/apk/release/app-release.apk` looks for parts that have gone missing from a finished APK before.
 
+Step 2 starts the `android` folder from scratch, so the build after it takes about nine minutes. After a change in `src` or `assets` alone, step 3 is enough and takes about two. If you removed pictures, run `./gradlew :app:cleanCreateBundleReleaseJsAndAssets` before it, or the old ones stay in the APK.
+
 That APK is signed with the public test key from React Native. It is fine for your own phone and it updates over earlier test builds. A store needs a key of your own.
 
 ## Accounts and sync (optional)

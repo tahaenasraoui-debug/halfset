@@ -13,16 +13,26 @@ for (let t = 0; t < LOOKS.length; t++) { for (const [m, g] of own) m.geometry = 
 // centre height and half height as a share of the body, then width and height in pixels
 const VIEWS = { front: [0, 0, .515, 216, 432], back: [1, 0, .515, 216, 432], fu: [0, .245, .235, 168, 168], bu: [1, .235, .235, 168, 168], fl: [0, -.21, .27, 168, 168], bl: [1, -.19, .27, 168, 168] };
 const cam = new THREE.OrthographicCamera(), all = {};
+// A muscle is hidden by what lies in front of it, so the back never lights up on the front. Only these lie flat under another muscle, and shine through that many metres of it.
+const UNDER = [[/^(supraspinatus|infraspinatus|teres_minor|rhomboid|iliocostalis|longissimus|spinalis|multifidus|quadratus_lumborum)/, .04], [/^soleus/, .03], [/supinator|pronator/, .02], [/^serratus_anterior/, .05, true]], thin = (k, back) => { const [, d, front] = UNDER.find(([x]) => x.test(k)) ?? []; return !d || (front && back) ? .001 : d; };
+// Drops the specks that are left where a muscle peeks through a gap. The bigger the muscle, the bigger a speck can be.
+const area = a => { let n = 0; for (let i = 3; i < a.length; i += 4) if (a[i] > 40) n++; return n; }, clean = (a, w, h, least) => { const seen = new Uint8Array(w * h); for (let s = 0; s < seen.length; s++) if (!seen[s] && a[s * 4 + 3]) { const blob = [s]; seen[s] = 1; for (let i = 0; i < blob.length; i++) { const p = blob[i], x = p % w; for (const [q, ok] of [[p - 1, x > 0], [p + 1, x < w - 1], [p - w, p >= w], [p + w, p < w * (h - 1)]]) if (ok && !seen[q] && a[q * 4 + 3]) { seen[q] = 1; blob.push(q); } } if (blob.length < least) for (const p of blob) a[p * 4 + 3] = 0; } };
 const px = () => { const c = document.createElement('canvas'); c.width = r.domElement.width; c.height = r.domElement.height; const x = c.getContext('2d'); x.drawImage(r.domElement, 0, 0); return [c, x, x.getImageData(0, 0, c.width, c.height)]; };
 for (const [v, [back, cy, half, w, h]] of Object.entries(VIEWS)) {
   r.setPixelRatio(1); r.setSize(w, h); const hh = half * H, hw = hh * w / h; cam.left = -hw; cam.right = hw; cam.top = hh; cam.bottom = -hh; cam.near = .1; cam.far = 20; cam.position.set(0, cy * H, 5); cam.updateProjectionMatrix(); root.rotation.y = back ? Math.PI : 0;
   const base = (flesh, bone, dark, tier = LAST) => { for (const m of meshes) { const s = m.userData.key[0] === '_'; m.visible = m.userData.tint ? m.userData.tier === tier : s || !m.userData.deep; m.material.colorWrite = true; m.material.color.set(s && m.userData.key.includes('skeleton') ? bone : flesh); if (m.userData.tint) m.material.color.set(m.userData.tint[dark ? 1 : 0]); } r.render(scene, cam); return px()[0].toDataURL(); };
   all[v + '-light'] = base('#BFC8C9', '#E9EDEA'); all[v + '-dark'] = base('#465156', '#7C888C', true); if (cy >= 0) for (let t = 0; t < LAST; t++) { all[v + '-light' + t] = base('#BFC8C9', '#E9EDEA', false, t); all[v + '-dark' + t] = base('#465156', '#7C888C', true, t); }
+  r.autoClear = false;
   for (const [id, d] of Object.entries(MUSCLES)) {
-    for (const m of meshes) { const on = d.keys.includes(m.userData.key), own = meshes.some(x => d.keys.includes(x.userData.key) && x.userData.deep); m.visible = m.userData.tint ? m.userData.tier === LAST : on || (!own && !m.userData.deep); m.material.colorWrite = on; m.material.color.set('#ffffff'); }
-    r.render(scene, cam); const [c, x, img] = px(); let n = 0; for (let i = 0; i < img.data.length; i += 4) { const a = img.data[i + 3]; if (a > 40) n++; const l = img.data[i] / 255; img.data[i + 3] = a * (.5 + .5 * Math.min(1, l * 1.05)); img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; } x.putImageData(img, 0, 0);
+    const mine = m => d.keys.includes(m.userData.key), outside = m => !mine(m) && (m.userData.tint ? m.userData.tier === LAST : !m.userData.deep);
+    // First the rest of the body, which only leaves its depth. Seen from a little further away it lies that much deeper.
+    const draw = (which, on, away) => { for (const m of meshes) { m.visible = which(m); m.material.colorWrite = on; m.material.color.set('#ffffff'); } cam.position.z = 5 + away; r.render(scene, cam); };
+    r.clear(); draw(mine, true, 0); const least = Math.max(40, area(px()[2].data) * .025);
+    r.clear(); for (const t of new Set(d.keys.map(k => thin(k, back)))) { r.clearDepth(); draw(outside, false, t); draw(m => mine(m) && thin(m.userData.key, back) === t, true, 0); }
+    const [c, x, img] = px(); clean(img.data, w, h, least); let n = 0; for (let i = 0; i < img.data.length; i += 4) { const a = img.data[i + 3]; if (a > 40) n++; const l = img.data[i] / 255; img.data[i + 3] = a * (.5 + .5 * Math.min(1, l * 1.05)); img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; } x.putImageData(img, 0, 0);
     if (n > w * h * .0012) all[v + '-' + id] = [c.toDataURL(), n / (w * h)];
   }
+  r.autoClear = true;
 }
 // The six faces for the stats page.
 r.setSize(192, 192); cam.left = -.15; cam.right = .15; cam.top = .15; cam.bottom = -.15; root.rotation.y = .45; for (let t = 0; t <= LAST; t++) { for (const m of meshes) { m.visible = m.userData.tier === t && m.userData.key !== '_animalneck'; m.material.colorWrite = true; if (m.userData.tint) m.material.color.set(m.userData.tint[0]); } cam.position.set(0, heads[t][0].position.y - .008, 5); cam.updateProjectionMatrix(); r.render(scene, cam); all['face-' + t] = px()[0].toDataURL(); }

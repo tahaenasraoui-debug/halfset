@@ -1,4 +1,4 @@
-# Grilling, 26 and 27 December 2026
+# Grilling, 26 to 28 December 2026
 
 Findings are saved as they turn up. `[ ]` open, `[x]` fixed. "Read" = seen in the code, "Shown" = reproduced.
 
@@ -193,3 +193,8 @@ Time until a page shows in a browser at a sixth of its speed, before and after: 
 - [x] 112. (Read) Safari deletes what a website saved after seven days without a visit, unless the site is on the home screen. An iPhone in a normal tab would lose the whole log after a holiday. The browser version now says so on its first page and in Settings, only there. `src/lib/home.web.ts`.
 - [x] 113. Zoomed in on the lungs or the stomach, the body covered the page title and the settings button.
 - [x] 114. The map wrote the names of islands on top of the water inside them. An island is too large to be named at a runner's zoom.
+
+## Round 17: the small body pictures
+
+- [x] 115. Upper and lower traps were swapped on the body.
+- [x] 116. In the small pictures a muscle shone through the whole body. Lats lit up the belly, and 112 of 375 lifts were shown from the wrong side, a curl from behind and a calf raise from the front. A muscle is now drawn only where nothing covers it, and 31 checks watch over it.
