@@ -35,7 +35,7 @@
 		root * /srv
 		@media path /img/* /fonts/* /video/* /film/*
 		header @media Cache-Control "public, max-age=604800"
-		header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		header Content-Security-Policy "default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		file_server
 	}
 	handle_errors 404 {

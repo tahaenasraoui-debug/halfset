@@ -4,7 +4,8 @@ import { MOVES } from '../../src/ui/moves';
 import { CHEST, J, type Pose } from '../../src/ui/rig';
 import type { Animal } from './animal';
 import { barbell, box, dumbbell, highBench, INK, look, pullRig, squatRack, treadmill, type room } from './room';
-export const LOOP = 36;
+/** Everything here is timed in pictures of an old film, 18 of them a second. */
+export const LOOP = 36, BEAT = 18;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), clamp = (x: number) => Math.min(1, Math.max(0, x)), ease = (x: number) => { x = clamp(x); return x * x * (3 - 2 * x); }, both = (o: Record<string, number>): Pose => Object.fromEntries(Object.entries(o).flatMap(([k, v]) => [[`L${k}`, v], [`R${k}`, v]])), TAU = Math.PI * 2, mod = (x: number, n: number) => ((x % n) + n) % n;
 /** 0 at the bottom, 1 at the top: up with force, a short stop, slowly down. */
 const rep = (t: number, late = 0) => { const p = mod(t / LOOP + late, 1); return p < 0.34 ? ease(p / 0.34) ** 0.9 : p < 0.46 ? 1 : p < 0.92 ? 1 - ease((p - 0.46) / 0.46) : 0; };

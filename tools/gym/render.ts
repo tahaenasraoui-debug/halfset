@@ -1,17 +1,18 @@
-/** Draws one picture out of many: each sample moves the light, the lens and the time a little. Together they give soft shadows, blur in motion and depth. */
+/** Draws one picture out of many: each sample moves the light and the lens a little. Together they give soft shadows and depth. There is no blur in motion: at 60 pictures a second it only looks smeared. */
 import * as THREE from 'three';
 import { HAIR, PART } from './animal';
+import type { Clip } from './film';
 /** Evenly spread numbers that never repeat, for sample i. */
 const halton = (i: number, b: number) => { let f = 1, r = 0; for (i++; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
-export interface Shot { cam: THREE.PerspectiveCamera; focus: THREE.Vector3; lens: number; /** Middle and half size of what the shadows must cover. */ mid: THREE.Vector3; wide: number }
-export interface World { scene: THREE.Scene; /** Walls and ceiling: they stop the sun, not the soft light. */ walls: THREE.Object3D; set: (t: number) => Shot }
+export interface Shot { cam: THREE.PerspectiveCamera; /** How far away it is sharp. */ focus: number; lens: number; /** Middle and half size of what the shadows must cover. */ mid: THREE.Vector3; wide: number }
+export interface World { scene: THREE.Scene; /** Walls and ceiling: they stop the sun, not the soft light. */ walls: THREE.Object3D; set: (clip: Clip, frame: number) => Shot }
 export const SUN = { dir: new THREE.Vector3(-0.5, 0.37, -0.92).normalize(), color: new THREE.Color('#ffc78f'), power: 8.6, soft: 0.03 }, SKY = { power: 3.0 }, LOOK = { exposure: 1.0, bloom: 0.085 };
 export class Picture {
   r: THREE.WebGLRenderer; private one: THREE.WebGLRenderTarget; private sum: THREE.WebGLRenderTarget; private glare: THREE.WebGLRenderTarget; private light = new THREE.DirectionalLight(0xffffff, 1); private tri: THREE.Mesh; private flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private add: THREE.ShaderMaterial; private last: THREE.ShaderMaterial; private stage = new THREE.Scene(); private copy: THREE.ShaderMaterial; private bounce = new THREE.HemisphereLight('#a9c4d6', '#8a6b52', 0);
   constructor(canvas: HTMLCanvasElement, public w: number, public h: number) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); r.setSize(w, h, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.BasicShadowMap; r.autoClear = true; r.getContext().getExtension('EXT_float_blend');
     this.one = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType }); this.sum = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, depthBuffer: false }); this.glare = new THREE.WebGLRenderTarget(w >> 1, h >> 1, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
-    const l = this.light; l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.012; 
+    const l = this.light; l.castShadow = true; l.shadow.mapSize.set(4096, 4096); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.012;
     const vs = 'varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}'; this.add = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: 'uniform sampler2D a; uniform float k; varying vec2 u; void main(){gl_FragColor=vec4(min(texture2D(a,u).rgb,vec3(40.))*k,1.);}', uniforms: { a: { value: null }, k: { value: 1 } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false, toneMapped: false });
     this.copy = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: 'uniform sampler2D a; varying vec2 u; void main(){vec3 c=texture2D(a,u).rgb;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.9,2.6,l),1.);}', uniforms: { a: { value: null } }, depthTest: false, toneMapped: false });
     this.last = new THREE.ShaderMaterial({ vertexShader: vs, uniforms: { a: { value: null }, b: { value: null }, e: { value: 1 }, g: { value: 0 }, asp: { value: w / h } }, depthTest: false, toneMapped: false, fragmentShader: `uniform sampler2D a,b; uniform float e,g,asp; varying vec2 u;
@@ -23,15 +24,14 @@ export class Picture {
   private world!: World;
   use(world: World, glowing: Picture['glowing']) { this.world = world; this.glowing = glowing; world.scene.add(this.light, this.light.target, this.bounce); }
   private quad(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.tri.material = m; this.r.setRenderTarget(to); this.r.render(this.stage, this.flat); }
-  /** t is in pictures. `open` is how much of one picture the shutter stays open. */
-  draw(t: number, suns: number, skies: number, open = 0.55) {
-    const { r, light: L, world } = this, N = suns + skies, old = new THREE.Vector3(), rnd = (i: number, b: number) => halton(i, b); r.setRenderTarget(this.sum); r.setClearColor(0, 1); r.clear();
+  draw(clip: Clip, frame: number, suns: number, skies: number) {
+    const { r, light: L, world } = this, N = suns + skies, old = new THREE.Vector3(), rnd = (i: number, b: number) => halton(i, b), s = world.set(clip, frame), cam = s.cam; r.setRenderTarget(this.sum); r.setClearColor(0, 1); r.clear();
     PART.value = 1 / N;
     for (let i = 0; i < N; i++) {
-      const sun = i < suns, k = sun ? i : i - suns, n = sun ? suns : skies, s = this.world.set(t + (((k + 0.5) / n) - 0.5) * open), cam = s.cam; HAIR.value = 0.04 + 0.96 * ((k * 0.618034 + 0.13) % 1);
+      const sun = i < suns, k = sun ? i : i - suns, n = sun ? suns : skies; HAIR.value = 0.04 + 0.96 * ((k * 0.618034 + 0.13) % 1);
       const a = rnd(k, 2) * Math.PI * 2, q = Math.sqrt(rnd(k, 3)) * s.lens; old.copy(cam.position); cam.updateMatrixWorld(); const e = cam.matrixWorld.elements; cam.position.x += (e[0] * Math.cos(a) + e[4] * Math.sin(a)) * q; cam.position.y += (e[1] * Math.cos(a) + e[5] * Math.sin(a)) * q; cam.position.z += (e[2] * Math.cos(a) + e[6] * Math.sin(a)) * q;
       // The lens moves, the plane in focus stays where it is.
-      const inv = cam.matrixWorld.clone().invert(), f = s.focus.clone().applyMatrix4(inv), z = Math.max(0.3, -f.z), near = cam.near / z, dx = -Math.cos(a) * q * near, dy = -Math.sin(a) * q * near, h = Math.tan((cam.fov * Math.PI) / 360) * cam.near, w = h * cam.aspect, jx = ((rnd(k, 5) - 0.5) * 2 * w) / this.w, jy = ((rnd(k, 7) - 0.5) * 2 * h) / this.h;
+      const near = cam.near / s.focus, dx = -Math.cos(a) * q * near, dy = -Math.sin(a) * q * near, h = Math.tan((cam.fov * Math.PI) / 360) * cam.near, w = h * cam.aspect, jx = ((rnd(k, 5) - 0.5) * 2 * w) / this.w, jy = ((rnd(k, 7) - 0.5) * 2 * h) / this.h;
       cam.projectionMatrix.makePerspective(-w + dx + jx, w + dx + jx, h + dy + jy, -h + dy + jy, cam.near, cam.far); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
       const dir = new THREE.Vector3(); world.walls.traverse(o => { if (o.userData.wall) o.castShadow = sun; });
       if (sun) { const b = rnd(k, 11) * Math.PI * 2, c = Math.sqrt(rnd(k, 13)) * SUN.soft; dir.copy(SUN.dir).add(new THREE.Vector3(Math.cos(b) * c, Math.sin(b * 1.7) * c, Math.sin(b) * c)).normalize(); L.color.copy(SUN.color); L.intensity = SUN.power / n; this.bounce.intensity = 0; }
