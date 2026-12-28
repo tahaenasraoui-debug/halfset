@@ -116,7 +116,7 @@ function wire(p, m, at) {
 }
 
 /* The page. The picture stays in place while the page scrolls through the walk, so the scroll position only stands for an animal. The camera sets off at the first push, and once it is quiet the page is put exactly at that animal, which nobody sees. */
-let H = 1, top = 0, room = 0, dir = 1, before = scrollY, quiet = 0, led = -1, kept = -1, later = 0, hand = null, touched = 0, nap = 0; // led: the page was put at this stop, kept: it stays there while the window changes
+let H = 1, W = 0, top = 0, room = 0, dir = 1, before = scrollY, quiet = 0, led = -1, kept = -1, later = 0, hand = null, touched = 0, nap = 0; // led: the page was put at this stop, kept: it stays there while the window changes
 const place = i => top + (i ? i * STEP + PAUSE / 2 : 0) * H, inside = y => y - top <= room + 2;
 /** The stop a position belongs to. A small push towards the next one is enough. */
 const aim = (y, d) => { let a = 0; while (a < last && place(a + 1) <= y + 1) a++; const push = Math.max(26, H * 0.03); return a === last ? last : a + (d > 0 ? y - place(a) > push : place(a + 1) - y <= push); };
@@ -141,9 +141,9 @@ addEventListener('keydown', e => {
 });
 function heading(y = scrollY, d = dir) { const n = aim(y, d), w = inside(y) && coast && Math.abs(n - from) < 3 ? clamp(n, from - 1, from + 1) : n; if (d > 0 ? w > want : w < want) { want = w; point(); next(); } }
 const put = n => { const y = place(n); if (Math.abs(y - scrollY) > 1) { led = n; scrollTo({ top: y, behavior: 'instant' }); } }, go = n => { want = from = n; point(); put(n); next(); };
-function settle() { if (hand) return; const mine = led >= 0, y = scrollY; led = -1; heading(); coast = false; if (!mine && inside(y) && (want < last || y < place(last)) && Math.abs(y - place(want)) > 2) put(want); }
+function settle() { if (hand || kept >= 0) return; if (view.offsetWidth !== W) { resized(); calmer(); return; } const mine = led >= 0, y = scrollY; led = -1; heading(); coast = false; if (!mine && inside(y) && (want < last || y < place(last)) && Math.abs(y - place(want)) > 2) put(want); }
 const calmer = () => { clearTimeout(quiet); quiet = setTimeout(settle, 140); }, alive = () => { const t = now(); if (awake && t - touched < 1000) return; touched = t; clearTimeout(nap); nap = setTimeout(() => { awake = false; power(); }, 60000); if (!awake) { awake = true; power(); } };
-addEventListener('scroll', () => { const y = scrollY; if (led >= 0 && Math.abs(y - place(led)) > 2) led = -1; if (y !== before) dir = y > before ? 1 : -1; before = y; alive(); if (led < 0) heading(); calmer(); }, { passive: true });
+addEventListener('scroll', () => { const y = scrollY; if (led >= 0 && Math.abs(y - place(led)) > 2) led = -1; if (y !== before) dir = y > before ? 1 : -1; before = y; alive(); if (led < 0 && kept < 0 && view.offsetWidth === W) heading(); calmer(); }, { passive: true }); // while the window turns, browsers move the page by themselves, and that is not a push
 for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(e, () => { led = kept = -1; if (e === 'touchstart') { from = want; coast = true; } alive(); }, { passive: true, capture: true }); addEventListener('pointermove', alive, { passive: true });
 // A finger: one swipe, one animal. Before the first and after the last animal the page scrolls as always, and so does a page that was zoomed in.
 view.addEventListener('touchstart', e => { const t = e.touches[0]; hand = { x: t.clientX, y: t.clientY, own: e.touches.length > 1 || zoomed() ? false : null, done: false }; }, { passive: true });
@@ -163,13 +163,13 @@ let close = false, there = false; const party = new Pile($('.clips', feast), () 
 function revel() { if (!close || !moves) return; film().load(['party']); const on = there && !held && !document.hidden; if (on) party.repeat('party'); party.power(on); }
 new IntersectionObserver(([e]) => { close = e.isIntersecting; revel(); }, { rootMargin: '120% 0px' }).observe(feast); new IntersectionObserver(([e]) => { there = e.isIntersecting; revel(); }).observe(feast);
 
-const measure = () => { H = view.offsetHeight; top = walk.getBoundingClientRect().top + scrollY; room = walk.offsetHeight - H; points = null; };
+const measure = () => { H = view.offsetHeight; W = view.offsetWidth; top = walk.getBoundingClientRect().top + scrollY; room = walk.offsetHeight - H; points = null; };
 /** A phone that turned or a window of another size: the same animal stays. Some browsers move the page once more afterwards, so it is put back again. */
-function resized() { const h = H, n = kept >= 0 ? kept : !hand && inside(before) ? want : -1; measure(); if (n < 0 || (h === H && kept < 0)) return; kept = n; put(n); clearTimeout(later); later = setTimeout(() => { if (kept === n) put(n); kept = -1; }, 400); }
+function resized() { const h = H, n = kept >= 0 ? kept : !hand && inside(before) ? want : -1; measure(); if (n < 0 || (h === H && kept < 0)) return; kept = n; put(n); clearTimeout(later); later = setTimeout(() => { if (kept !== n) return; put(n); kept = -1; calmer(); }, 400); }
 /** Begins at the stop where the page is, with the clips of this shape. */
 async function setup() {
   moves = !calm.matches && !thrifty && !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64002a"'); document.documentElement.classList.toggle('calm', calm.matches); hold.hidden = !moves; measure();
-  const my = ++turn; pile.reset(); party.reset(true); going = null; to = -1; cur = want = from = aim(scrollY, 1); point(); show(cur); next(); revel(); if (cur || pile.top !== pile.first) { const s = await film().still(names[cur]); if (s && my === turn && to < 0 && pile.top !== pile.made.get(names[cur])) pile.raise(s); }
+  const my = ++turn; pile.reset(); party.reset(true); going = null; to = -1; cur = want = from = kept >= 0 ? kept : aim(scrollY, 1); point(); show(cur); next(); revel(); if (cur || pile.top !== pile.first) { const s = await film().still(names[cur]); if (s && my === turn && to < 0 && pile.top !== pile.made.get(names[cur])) pile.raise(s); }
 }
 visualViewport?.addEventListener('resize', grip); calm.addEventListener('change', setup); upright.addEventListener('change', () => { resized(); setup(); }); addEventListener('resize', resized);
 mark(); alive(); measure(); { const i = find(location.hash); if (i > 0) put(i); } setup(); calmer();
